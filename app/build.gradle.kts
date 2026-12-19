@@ -18,7 +18,23 @@ android {
         versionName = "0.1.0"
     }
 
+    // One fixed debug key for every build (committed as app/debug.keystore). Debug keys are not secret.
+    // Firebase phone sign-in only works when the fingerprints of the signing key are registered there,
+    // so every build must use the same key. Without this, each CI runner makes a new random key.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            storeType = "pkcs12"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
             isMinifyEnabled = false
         }

@@ -56,6 +56,7 @@ class AuthViewModel(private val repos: Repositories) : ViewModel() {
     }
 
     fun sendCode(activity: Activity) {
+        if (_state.value.busy) return
         val current = _state.value
         val result = PhoneValidation.validate(current.country.dialCode, current.nationalInput)
         if (result is ValidationResult.Invalid) {
@@ -67,7 +68,7 @@ class AuthViewModel(private val repos: Repositories) : ViewModel() {
     }
 
     fun resendCode(activity: Activity) {
-        if (_state.value.resendSecondsLeft > 0) return
+        if (_state.value.busy || _state.value.resendSecondsLeft > 0) return
         val checked = PhoneValidation.validate(
             _state.value.country.dialCode,
             _state.value.nationalInput,
@@ -87,14 +88,15 @@ class AuthViewModel(private val repos: Repositories) : ViewModel() {
     }
 
     fun verifyCode() {
+        if (_state.value.busy) return
         val id = verificationId
         val code = _state.value.codeInput
         if (id == null) {
-            _state.update { it.copy(error = "Pehle code mangwaayein") }
+            _state.update { it.copy(error = "Please request a code first.") }
             return
         }
         if (code.length != 6) {
-            _state.update { it.copy(error = "6 digit ka code daalein") }
+            _state.update { it.copy(error = "Enter the 6-digit code.") }
             return
         }
         _state.update { it.copy(busy = true, error = null) }
@@ -118,7 +120,7 @@ class AuthViewModel(private val repos: Repositories) : ViewModel() {
                                 step = AuthStep.CODE,
                                 busy = false,
                                 codeInput = "",
-                                info = "Code aapke number par bheja gaya hai",
+                                info = "We sent a 6-digit code by SMS to +${it.country.dialCode} ${it.nationalInput}.",
                             )
                         }
                         startCooldown()
@@ -138,7 +140,7 @@ class AuthViewModel(private val repos: Repositories) : ViewModel() {
     private fun handleOutcome(outcome: Outcome) {
         when (outcome) {
             Outcome.Ok -> _state.update { it.copy(busy = false) }
-            is Outcome.Error -> _state.update { it.copy(busy = false, error = outcome.message) }
+            is Outcome.Error -> _state.update { it.copy(busy = false, error = outcome.message, codeInput = "") }
         }
     }
 

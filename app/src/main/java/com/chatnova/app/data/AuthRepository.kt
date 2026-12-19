@@ -54,7 +54,7 @@ class AuthRepository(private val auth: FirebaseAuth) {
             }
 
             override fun onVerificationFailed(e: FirebaseException) {
-                trySend(PhoneEvent.Failed(friendlyError(e)))
+                trySend(PhoneEvent.Failed(PhoneAuthErrors.forSend(e)))
             }
 
             override fun onCodeSent(verificationId: String, token: PhoneAuthProvider.ForceResendingToken) {
@@ -74,11 +74,11 @@ class AuthRepository(private val auth: FirebaseAuth) {
         awaitClose()
     }
 
-    suspend fun signInWithCode(verificationId: String, code: String): Outcome = guarded {
+    suspend fun signInWithCode(verificationId: String, code: String): Outcome = guarded(PhoneAuthErrors::forVerify) {
         auth.signInWithCredential(PhoneAuthProvider.getCredential(verificationId, code)).await()
     }
 
-    suspend fun signInAutomatically(credential: PhoneAuthCredential): Outcome = guarded {
+    suspend fun signInAutomatically(credential: PhoneAuthCredential): Outcome = guarded(PhoneAuthErrors::forVerify) {
         auth.signInWithCredential(credential).await()
     }
 
@@ -86,12 +86,12 @@ class AuthRepository(private val auth: FirebaseAuth) {
         auth.signOut()
     }
 
-    private suspend fun guarded(block: suspend () -> Unit): Outcome = try {
+    private suspend fun guarded(messageFor: (Throwable) -> String, block: suspend () -> Unit): Outcome = try {
         block()
         Outcome.Ok
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        Outcome.Error(friendlyError(e))
+        Outcome.Error(messageFor(e))
     }
 }

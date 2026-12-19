@@ -93,6 +93,14 @@ jobs:
       - name: Build debug APK and release AAB
         run: ./gradlew --no-daemon --stacktrace assembleDebug bundleRelease
 
+      - name: Show the public fingerprints of the debug key
+        # Only the public SHA-1 and SHA-256 fingerprints are printed (they must match the ones in Firebase).
+        # This step never fails the build.
+        continue-on-error: true
+        run: |
+          keytool -list -v -keystore app/debug.keystore -storetype pkcs12 -storepass android 2>/dev/null \
+            | grep -E "SHA1:|SHA256:" || echo "Fingerprint could not be read."
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:

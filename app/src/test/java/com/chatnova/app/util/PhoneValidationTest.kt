@@ -25,8 +25,34 @@ class PhoneValidationTest {
     @Test
     fun dropsLeadingTrunkZero() {
         assertEquals(
-            ValidationResult.Valid("+9112345678"),
-            PhoneValidation.validate("91", "0012345678"),
+            ValidationResult.Valid("+919876543210"),
+            PhoneValidation.validate("91", "09876543210"),
+        )
+    }
+
+    @Test
+    fun dropsTypedIndiaCountryCodeInFrontOfTenDigits() {
+        assertEquals(
+            ValidationResult.Valid("+919876543210"),
+            PhoneValidation.validate("91", "919876543210"),
+        )
+    }
+
+    @Test
+    fun rejectsIndianNumberWithWrongLength() {
+        assertTrue(PhoneValidation.validate("91", "98765432") is ValidationResult.Invalid)
+    }
+
+    @Test
+    fun rejectsIndianNumberNotStartingWithSixToNine() {
+        assertTrue(PhoneValidation.validate("91", "1234567890") is ValidationResult.Invalid)
+    }
+
+    @Test
+    fun acceptsIndianNumberStartingWithSix() {
+        assertEquals(
+            ValidationResult.Valid("+916123456789"),
+            PhoneValidation.validate("91", "6123456789"),
         )
     }
 
@@ -42,12 +68,12 @@ class PhoneValidationTest {
 
     @Test
     fun rejectsNationalPartShorterThanSix() {
-        assertTrue(PhoneValidation.validate("91", "12345") is ValidationResult.Invalid)
+        assertTrue(PhoneValidation.validate("1", "12345") is ValidationResult.Invalid)
     }
 
     @Test
     fun rejectsNationalPartLongerThanTwelve() {
-        assertTrue(PhoneValidation.validate("91", "1234567890123") is ValidationResult.Invalid)
+        assertTrue(PhoneValidation.validate("1", "1234567890123") is ValidationResult.Invalid)
     }
 
     @Test

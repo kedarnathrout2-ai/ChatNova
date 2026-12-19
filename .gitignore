@@ -13,6 +13,8 @@ app/google-services.json
 google-services.json
 *.jks
 *.keystore
+# The one fixed debug key (not secret): keeps Firebase fingerprints the same for every build.
+!app/debug.keystore
 *.p12
 *.pem
 *.key
