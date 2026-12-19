@@ -1,0 +1,97 @@
+package com.chatnova.app.data
+
+import android.app.Activity
+import com.google.firebase.FirebaseException
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.PhoneAuthCredential
+import com.google.firebase.auth.PhoneAuthOptions
+import com.google.firebase.auth.PhoneAuthProvider
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.tasks.await
+import java.util.concurrent.TimeUnit
+
+/** Events from Firebase Phone Authentication. Only real SDK callbacks produce these. */
+sealed interface PhoneEvent {
+    data class CodeSent(
+        val verificationId: String,
+        val resendToken: PhoneAuthProvider.ForceResendingToken,
+    ) : PhoneEvent
+
+    data class AutoVerified(val credential: PhoneAuthCredential) : PhoneEvent
+    data class Failed(val message: String) : PhoneEvent
+}
+
+class AuthRepository(private val auth: FirebaseAuth) {
+
+    val currentUid: String?
+        get() = auth.currentUser?.uid
+
+    fun currentPhone(): String? = auth.currentUser?.phoneNumber
+
+    /** Emits the current user (or null) every time sign-in state changes. Survives app restarts. */
+    fun observeUser(): Flow<FirebaseUser?> = callbackFlow {
+        val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser) }
+        auth.addAuthStateListener(listener)
+        awaitClose { auth.removeAuthStateListener(listener) }
+    }
+
+    /**
+     * Asks Firebase to send an SMS code to [e164] (for example "+919876543210").
+     * The flow stays open until the caller cancels it.
+     */
+    fun requestCode(
+        activity: Activity,
+        e164: String,
+        resendToken: PhoneAuthProvider.ForceResendingToken?,
+    ): Flow<PhoneEvent> = callbackFlow {
+        val callbacks = object : PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
+            override fun onVerificationCompleted(credential: PhoneAuthCredential) {
+                trySend(PhoneEvent.AutoVerified(credential))
+            }
+
+            override fun onVerificationFailed(e: FirebaseException) {
+                trySend(PhoneEvent.Failed(friendlyError(e)))
+            }
+
+            override fun onCodeSent(verificationId: String, token: PhoneAuthProvider.ForceResendingToken) {
+                trySend(PhoneEvent.CodeSent(verificationId, token))
+            }
+        }
+
+        val builder = PhoneAuthOptions.newBuilder(auth)
+            .setPhoneNumber(e164)
+            .setTimeout(60L, TimeUnit.SECONDS)
+            .setActivity(activity)
+            .setCallbacks(callbacks)
+        if (resendToken != null) {
+            builder.setForceResendingToken(resendToken)
+        }
+        PhoneAuthProvider.verifyPhoneNumber(builder.build())
+        awaitClose()
+    }
+
+    suspend fun signInWithCode(verificationId: String, code: String): Outcome = guarded {
+        auth.signInWithCredential(PhoneAuthProvider.getCredential(verificationId, code)).await()
+    }
+
+    suspend fun signInAutomatically(credential: PhoneAuthCredential): Outcome = guarded {
+        auth.signInWithCredential(credential).await()
+    }
+
+    fun signOut() {
+        auth.signOut()
+    }
+
+    private suspend fun guarded(block: suspend () -> Unit): Outcome = try {
+        block()
+        Outcome.Ok
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Outcome.Error(friendlyError(e))
+    }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "chatnova-functions",
+  "private": true,
+  "description": "ChatNova Cloud Functions: push notifications through Firebase Cloud Messaging, story cleanup, and the AI assistant (askAssistant, editPhoto).",
+  "main": "index.js",
+  "engines": {
+    "node": "20"
+  },
+  "scripts": {
+    "deploy": "firebase deploy --only functions",
+    "logs": "firebase functions:log"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.6.0",
+    "firebase-functions": "^6.0.1"
+  }
+}

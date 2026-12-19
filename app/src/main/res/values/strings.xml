@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ChatNova</string>
+    <string name="notification_channel_messages">Messages and updates</string>
+    <string name="notification_channel_messages_description">New messages, friend requests and group updates</string>
+</resources>

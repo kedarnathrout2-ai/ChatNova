@@ -1,0 +1,645 @@
+rules_version = '2';
+
+// Deny by default. Only the paths below are open, and each one checks the signed-in user.
+// Not yet tested in the Firebase emulator. Run the emulator tests before release.
+// Rules are not filters: list queries must carry constraints the rule can prove
+// (for example ownerUid == me, or visibility == 'everyone', or a per-viewer feed path).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && (request.auth.token.admin == true
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // Suspended accounts can read but cannot create anything. Set only by admins (account_status).
+    function isSuspended() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/account_status/$(request.auth.uid))
+        && get(/databases/$(database)/documents/account_status/$(request.auth.uid)).data.suspended == true;
+    }
+
+    function validUsername(name) {
+      return name.matches('^[a-z][a-z0-9_.]{2,23}$');
+    }
+
+    function validProfile(d) {
+      return d.keys().hasOnly(['fullName', 'username', 'bio', 'photoUrl', 'updatedAt', 'createdAt', 'lastSeen', 'showLastSeen'])
+        && d.fullName is string && d.fullName.size() >= 1 && d.fullName.size() <= 50
+        && validUsername(d.username)
+        && d.bio is string && d.bio.size() <= 150
+        && (!('photoUrl' in d) || d.photoUrl is string)
+        && (!('lastSeen' in d) || d.lastSeen is timestamp)
+        && (!('showLastSeen' in d) || d.showLastSeen is bool);
+    }
+
+    // True when a block exists in either direction between the two users.
+    function blockedEither(a, b) {
+      return exists(/databases/$(database)/documents/blocked_users/$(a + '_' + b))
+        || exists(/databases/$(database)/documents/blocked_users/$(b + '_' + a));
+    }
+
+    // True when the two users are friends (friends/<smaller>_<larger>).
+    function friendPair(a, b) {
+      return exists(/databases/$(database)/documents/friends/$(a + '_' + b))
+        || exists(/databases/$(database)/documents/friends/$(b + '_' + a));
+    }
+
+    // Channel helpers. A subscription document is "<uid>_<channelId>".
+    function subscribed(channelId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/channel_subscriptions/$(request.auth.uid + '_' + channelId));
+    }
+
+    function channelOwner(channelId) {
+      return get(/databases/$(database)/documents/channels/$(channelId)).data.ownerUid;
+    }
+
+    function isMember(groupId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid));
+    }
+
+    function isGroupAdmin(groupId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function validGroupName(n) {
+      return n is string && n.size() >= 1 && n.size() <= 50;
+    }
+
+    // Size caps mirror MediaLimits in the app: image and voice 10 MB, video 50 MB, file 20 MB.
+    function maxBytes(kind) {
+      return kind == 'video' ? 52428800 : (kind == 'file' ? 20971520 : 10485760);
+    }
+
+    // A message body. Plain text (1 to 4000 characters) or one uploaded file with its keys.
+    function validMessage(d) {
+      return d.keys().hasOnly(['senderUid', 'text', 'createdAt', 'kind', 'mediaUrl', 'thumbUrl', 'storagePath',
+          'mediaName', 'mediaSize', 'mediaType', 'durationMs', 'storyId', 'lat', 'lng',
+          'contactUid', 'contactName', 'contactUsername', 'replyTo', 'forwarded'])
+        && d.text is string
+        // A reply carries a small copy of the message it answers (id, sender, short preview).
+        && (!('replyTo' in d) || (d.replyTo is map && d.replyTo.keys().hasOnly(['id', 'senderUid', 'preview'])
+          && d.replyTo.id is string && d.replyTo.id.size() >= 1 && d.replyTo.id.size() <= 128
+          && d.replyTo.senderUid is string && d.replyTo.senderUid.size() <= 128
+          && d.replyTo.preview is string && d.replyTo.preview.size() <= 120))
+        && (!('forwarded' in d) || d.forwarded is bool)
+        && (!('storyId' in d) || d.storyId is string)
+        && ((!('kind' in d) && d.text.size() >= 1 && d.text.size() <= 4000)
+          // A shared location: coordinates only, no address text.
+          || ('kind' in d && d.kind == 'location' && d.text == ''
+            && d.lat is number && d.lat >= -90 && d.lat <= 90
+            && d.lng is number && d.lng >= -180 && d.lng <= 180)
+          // A shared contact: a friend's uid and display name, from the friends list only.
+          || ('kind' in d && d.kind == 'contact' && d.text == ''
+            && d.contactUid is string && d.contactUid.size() >= 1 && d.contactUid.size() <= 128
+            && d.contactName is string && d.contactName.size() >= 1 && d.contactName.size() <= 100
+            && (!('contactUsername' in d) || (d.contactUsername is string && d.contactUsername.size() <= 40)))
+          || ('kind' in d && d.kind in ['image', 'video', 'voice', 'file'] && d.text == ''
+            && d.mediaUrl is string && d.mediaUrl.size() <= 2048
+            && d.storagePath is string && d.storagePath.size() <= 512
+            && d.mediaName is string && d.mediaName.size() <= 120
+            && d.mediaType is string && d.mediaType.size() <= 100
+            && d.mediaSize is int && d.mediaSize > 0 && d.mediaSize <= maxBytes(d.kind)
+            && (!('thumbUrl' in d) || (d.thumbUrl is string && d.thumbUrl.size() <= 2048))
+            && (!('durationMs' in d) || (d.durationMs is int && d.durationMs >= 0 && d.durationMs <= 3600000))));
+    }
+
+    // A story. Fields are the same in stories/{id} and in the per-viewer feed copy.
+    function validStory(d) {
+      return d.keys().hasOnly(['ownerUid', 'kind', 'text', 'caption', 'mediaUrl', 'storagePath', 'mediaType',
+          'bgColor', 'visibility', 'createdAt', 'expiresAt', 'removed'])
+        && d.ownerUid is string
+        && d.kind in ['photo', 'video', 'text']
+        && (d.kind == 'text' ? (d.text is string && d.text.size() >= 1 && d.text.size() <= 500) : d.mediaUrl is string)
+        && (!('mediaUrl' in d) || (d.mediaUrl is string && d.mediaUrl.size() <= 2048))
+        && (!('storagePath' in d) || (d.storagePath is string && d.storagePath.size() <= 512))
+        && (!('caption' in d) || (d.caption is string && d.caption.size() <= 200))
+        && (!('bgColor' in d) || (d.bgColor is string && d.bgColor.size() <= 10))
+        && d.visibility in ['everyone', 'friends']
+        && d.createdAt == request.time
+        && d.expiresAt > request.time
+        && d.expiresAt <= request.time + duration.hours(25)
+        && d.removed == false;
+    }
+
+    // Public profile. Any signed-in user can read it (needed for username and phone search).
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && validProfile(request.resource.data)
+        && (resource == null || !('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt);
+      // Last seen only: the time must be the server time, and nothing is written while the owner has it turned off.
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeen', 'showLastSeen'])
+        && (!('lastSeen' in request.resource.data) || request.resource.data.lastSeen == request.time)
+        && (!('lastSeen' in request.resource.data) || !('showLastSeen' in resource.data) || resource.data.showLastSeen == true)
+        && (!('showLastSeen' in request.resource.data) || request.resource.data.showLastSeen is bool);
+      allow delete: if false;
+    }
+
+    // Private data (phone, notification tokens, phone-search opt-in). Owner only.
+    match /users_private/{uid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['phone', 'fcmTokens', 'phoneDiscoverable', 'updatedAt'])
+        && (!('phone' in request.resource.data) || request.resource.data.phone is string)
+        && (!('fcmTokens' in request.resource.data) || request.resource.data.fcmTokens is list)
+        && (!('phoneDiscoverable' in request.resource.data) || request.resource.data.phoneDiscoverable is bool);
+    }
+
+    // Account status: written only by admins. The owner can read their own status.
+    match /account_status/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // Admins are set by the Firebase console or a one-time custom-claim script. Clients cannot write them.
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Phone search. The document id is sha256 of the E.164 number, and the owner opts in.
+    // Clients can read one document by its exact id, but cannot list the collection.
+    match /phone_lookup/{hash} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Username claims: username -> uid. Only the owner can claim, and only the owner can release.
+    match /usernames/{username} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && validUsername(username)
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid;
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Friendship. The friends document id is the same as the chat id: "<smaller uid>_<larger uid>".
+    // A friendship can only be created by the person who received a pending request from the other.
+    match /friends/{pairId} {
+      allow read: if signedIn() && (resource == null || request.auth.uid in resource.data.members);
+
+      allow create: if signedIn()
+        && !isSuspended()
+        && request.resource.data.keys().hasOnly(['members', 'createdAt', 'acceptedBy'])
+        && request.resource.data.acceptedBy == request.auth.uid
+        && request.resource.data.members.size() == 2
+        && request.resource.data.members[0] < request.resource.data.members[1]
+        && pairId == request.resource.data.members[0] + '_' + request.resource.data.members[1]
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.createdAt == request.time
+        && (
+          (request.resource.data.members[0] == request.auth.uid
+            && get(/databases/$(database)/documents/friend_requests/$(request.resource.data.members[1] + '_' + request.auth.uid)).data.status == 'pending')
+          || (request.resource.data.members[1] == request.auth.uid
+            && get(/databases/$(database)/documents/friend_requests/$(request.resource.data.members[0] + '_' + request.auth.uid)).data.status == 'pending')
+        )
+        && !blockedEither(request.resource.data.members[0], request.resource.data.members[1]);
+
+      allow update: if false;
+      allow delete: if signedIn() && request.auth.uid in resource.data.members;
+    }
+
+    // Friend requests: id is "<from>_<to>". Only the sender can create, and only the sender or the receiver can delete.
+    match /friend_requests/{requestId} {
+      allow read: if signedIn()
+        && (resource == null || resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+
+      allow create: if signedIn()
+        && !isSuspended()
+        && requestId == request.resource.data.from + '_' + request.resource.data.to
+        && request.resource.data.keys().hasOnly(['from', 'to', 'status', 'createdAt'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && !blockedEither(request.auth.uid, request.resource.data.to);
+
+      allow update: if false;
+      allow delete: if signedIn()
+        && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+
+    // Blocks: id is "<blocker>_<blocked>". Only the blocker can see or change their own block.
+    match /blocked_users/{blockId} {
+      allow read: if signedIn() && (resource == null || resource.data.blocker == request.auth.uid);
+      allow create: if signedIn()
+        && blockId == request.resource.data.blocker + '_' + request.resource.data.blocked
+        && request.resource.data.keys().hasOnly(['blocker', 'blocked', 'createdAt'])
+        && request.resource.data.blocker == request.auth.uid
+        && request.resource.data.blocked is string
+        && request.resource.data.blocked != request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.blocker == request.auth.uid;
+    }
+
+    // Reports. Reporters can create; only admins read and review them.
+    match /reports/{reportId} {
+      allow read: if isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['reporterUid', 'reportedUid', 'reason', 'details', 'contentRef', 'status', 'createdAt'])
+        && request.resource.data.reporterUid == request.auth.uid
+        && request.resource.data.reportedUid is string
+        && request.resource.data.reportedUid != request.auth.uid
+        && request.resource.data.reason is string
+        && request.resource.data.details is string && request.resource.data.details.size() <= 500
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedAt', 'reviewedBy'])
+        && request.resource.data.status in ['open', 'reviewing', 'resolved', 'dismissed'];
+      allow delete: if false;
+    }
+
+    // Stories (owner copy). Anyone signed in can read "everyone" stories; the owner reads their own.
+    // Friends-only stories are also copied into story_feed for each friend when posted.
+    match /stories/{storyId} {
+      allow read: if signedIn()
+        && (resource == null || resource.data.ownerUid == request.auth.uid
+          || resource.data.visibility == 'everyone' || isAdmin());
+      allow create: if signedIn()
+        && !isSuspended()
+        && request.resource.data.ownerUid == request.auth.uid
+        && validStory(request.resource.data);
+      // Admins may only take a story down (removed = true).
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['removed'])
+        && request.resource.data.removed == true;
+      allow delete: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+    }
+
+    // Per-viewer feed of friends-only stories. Document id: story_feed/<viewerUid>/items/<storyId>.
+    match /story_feed/{viewerUid}/items/{storyId} {
+      allow read: if signedIn() && request.auth.uid == viewerUid;
+      allow create: if signedIn()
+        && !isSuspended()
+        && request.resource.data.ownerUid == request.auth.uid
+        && viewerUid != request.auth.uid
+        && friendPair(request.auth.uid, viewerUid)
+        && !blockedEither(request.auth.uid, viewerUid)
+        && request.resource.data.visibility == 'friends'
+        && validStory(request.resource.data);
+      allow update: if false;
+      allow delete: if signedIn()
+        && (resource.data.ownerUid == request.auth.uid || request.auth.uid == viewerUid);
+    }
+
+    // Story views: id is "<storyId>_<viewerUid>". The viewer writes their own view once.
+    match /story_views/{viewId} {
+      allow read: if signedIn()
+        && (resource == null || resource.data.viewerUid == request.auth.uid || resource.data.ownerUid == request.auth.uid);
+      allow create: if signedIn()
+        && !isSuspended()
+        && request.resource.data.keys().hasOnly(['storyId', 'viewerUid', 'ownerUid', 'viewedAt'])
+        && viewId == request.resource.data.storyId + '_' + request.auth.uid
+        && request.resource.data.viewerUid == request.auth.uid
+        && request.resource.data.viewedAt == request.time
+        && get(/databases/$(database)/documents/stories/$(request.resource.data.storyId)).data.ownerUid == request.resource.data.ownerUid
+        && request.resource.data.ownerUid != request.auth.uid
+        && (get(/databases/$(database)/documents/stories/$(request.resource.data.storyId)).data.visibility == 'everyone'
+          || friendPair(request.auth.uid, request.resource.data.ownerUid));
+      allow update, delete: if false;
+    }
+
+    // Groups. Members read; admins change the group. Creating needs no membership yet.
+    match /groups/{groupId} {
+      allow read: if isMember(groupId);
+
+      allow create: if signedIn()
+        && !isSuspended()
+        && request.resource.data.keys().hasOnly(['name', 'pictureUrl', 'createdBy', 'createdAt', 'updatedAt', 'memberCount'])
+        && request.resource.data.createdBy == request.auth.uid
+        && validGroupName(request.resource.data.name)
+        && request.resource.data.memberCount == 1
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && (!('pictureUrl' in request.resource.data) || request.resource.data.pictureUrl is string);
+
+      // Admins can rename and change the picture. Any member can keep the member count up to date when joining or leaving.
+      allow update: if isMember(groupId)
+        && !isSuspended()
+        && validGroupName(request.resource.data.name)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'pictureUrl', 'memberCount', 'updatedAt'])
+        && (isGroupAdmin(groupId)
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberCount', 'updatedAt']));
+
+      allow delete: if isGroupAdmin(groupId) && !isSuspended();
+
+      // Members of the group: role is "admin" or "member".
+      match /members/{uid} {
+        allow read: if isMember(groupId);
+
+        allow create: if signedIn()
+          && !isSuspended()
+          && request.resource.data.keys().hasOnly(['role', 'joinedAt', 'addedBy'])
+          && request.resource.data.role in ['admin', 'member']
+          && request.resource.data.joinedAt == request.time
+          && request.resource.data.addedBy == request.auth.uid
+          && (
+            // The creator adds themselves as the first admin.
+            (uid == request.auth.uid
+              && request.resource.data.role == 'admin'
+              && get(/databases/$(database)/documents/groups/$(groupId)).data.createdBy == request.auth.uid)
+            // An admin adds a friend as a member.
+            || (isGroupAdmin(groupId)
+              && uid != request.auth.uid
+              && request.resource.data.role == 'member'
+              && friendPair(request.auth.uid, uid))
+          );
+
+        allow update: if isGroupAdmin(groupId)
+          && uid != request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+          && request.resource.data.role in ['admin', 'member'];
+
+        // Leaving (own doc) or removing someone (admin). The last-admin rule is checked in the app.
+        allow delete: if signedIn() && (uid == request.auth.uid || isGroupAdmin(groupId));
+      }
+
+      // Group messages: same body rules as chat messages, members only.
+      match /messages/{messageId} {
+        allow read: if isMember(groupId);
+
+        allow create: if isMember(groupId)
+          && !isSuspended()
+          && request.resource.data.senderUid == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && validMessage(request.resource.data);
+
+        allow update, delete: if false;
+      }
+    }
+
+    // Each member has one membership document, used to list their groups: "<uid>_<groupId>".
+    match /group_memberships/{membershipId} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+
+      allow create: if signedIn()
+        && !isSuspended()
+        && membershipId == request.resource.data.uid + '_' + request.resource.data.groupId
+        && request.resource.data.keys().hasOnly(['uid', 'groupId', 'groupName', 'joinedAt'])
+        && request.resource.data.joinedAt == request.time
+        && (
+          (request.resource.data.uid == request.auth.uid
+            && get(/databases/$(database)/documents/groups/$(request.resource.data.groupId)).data.createdBy == request.auth.uid)
+          || isGroupAdmin(request.resource.data.groupId)
+        );
+
+      // Admins keep the group name up to date on every member's list entry.
+      allow update: if signedIn()
+        && isGroupAdmin(resource.data.groupId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['groupName']);
+
+      allow delete: if signedIn()
+        && (resource.data.uid == request.auth.uid || isGroupAdmin(resource.data.groupId));
+    }
+
+    // Chats: one-to-one. chatId is "<smaller uid>_<larger uid>", so only those two can use it.
+    // Creating a chat or sending a message needs an existing friendship and no block in either direction.
+    match /chats/{chatId} {
+      allow read: if signedIn()
+        && (resource == null || request.auth.uid in resource.data.participants);
+
+      allow create: if signedIn()
+        && !isSuspended()
+        && request.resource.data.keys().hasOnly(['participants', 'lastMessage', 'lastSenderUid', 'lastMessageAt', 'updatedAt', 'unread', 'lastRead'])
+        && request.resource.data.participants.size() == 2
+        && request.resource.data.participants[0] < request.resource.data.participants[1]
+        && request.auth.uid in request.resource.data.participants
+        && chatId == request.resource.data.participants[0] + '_' + request.resource.data.participants[1]
+        && exists(/databases/$(database)/documents/friends/$(chatId))
+        && !blockedEither(request.resource.data.participants[0], request.resource.data.participants[1]);
+
+      // Members may move the summary, unread counts and read times, but never the member list.
+      // Summary and read fields, or a typing marker that only the member changes for themselves.
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.participants
+        && request.resource.data.participants == resource.data.participants
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessage', 'lastSenderUid', 'lastMessageAt', 'updatedAt', 'unread', 'lastRead']);
+
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.participants
+        && request.resource.data.participants == resource.data.participants
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['typing'])
+        && request.resource.data.typing.diff(resource.data.get('typing', {})).affectedKeys().hasOnly([request.auth.uid])
+        && (!(request.auth.uid in request.resource.data.typing) || request.resource.data.typing[request.auth.uid] == request.time);
+
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if signedIn() && request.auth.uid in chatId.split('_');
+
+        allow create: if signedIn()
+          && request.auth.uid in chatId.split('_')
+          && !isSuspended()
+          && exists(/databases/$(database)/documents/friends/$(chatId))
+          && !blockedEither(chatId.split('_')[0], chatId.split('_')[1])
+          && request.resource.data.senderUid == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && validMessage(request.resource.data);
+
+        // Edit: only the sender, only plain text, only within 15 minutes of sending, and only the text changes.
+        allow update: if signedIn()
+          && request.auth.uid == resource.data.senderUid
+          && request.auth.uid in chatId.split('_')
+          && !isSuspended()
+          && !('kind' in resource.data)
+          && !(resource.data.get('deletedForAll', false) == true)
+          && request.time < resource.data.createdAt + duration.value(15, 'm')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'editedAt'])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1
+          && request.resource.data.text.size() <= 4000
+          && request.resource.data.editedAt == request.time;
+
+        // Delete for everyone: only the sender. The text is cleared and the message is marked deleted.
+        allow update: if signedIn()
+          && request.auth.uid == resource.data.senderUid
+          && request.auth.uid in chatId.split('_')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedForAll', 'text', 'deletedAt'])
+          && request.resource.data.deletedForAll == true
+          && request.resource.data.text == ''
+          && request.resource.data.deletedAt == request.time;
+
+        // Reactions: any member sets or clears only their own reaction, from a fixed set.
+        allow update: if signedIn()
+          && request.auth.uid in chatId.split('_')
+          && !isSuspended()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+          && request.resource.data.reactions.diff(resource.data.get('reactions', {})).affectedKeys().hasOnly([request.auth.uid])
+          && (!(request.auth.uid in request.resource.data.reactions) || request.resource.data.reactions[request.auth.uid] in ['like', 'love', 'laugh', 'wow', 'sad']);
+
+        // Delete for me: a member adds only their own uid to hiddenFor. The other person still sees the message.
+        allow update: if signedIn()
+          && request.auth.uid in chatId.split('_')
+          && !isSuspended()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hiddenFor'])
+          && !(request.auth.uid in resource.data.get('hiddenFor', []))
+          && request.resource.data.hiddenFor.size() == resource.data.get('hiddenFor', []).size() + 1
+          && request.auth.uid in request.resource.data.hiddenFor;
+
+        allow delete: if false;
+      }
+
+      // Scheduled messages: the sender stores the text and the time. A server function sends it at sendAt.
+      // Only the sender can read or cancel it. Up to 30 days ahead, at least a minute ahead.
+      match /scheduled/{scheduledId} {
+        allow read: if signedIn()
+          && request.auth.uid == resource.data.senderUid
+          && request.auth.uid in chatId.split('_');
+
+        allow create: if signedIn()
+          && request.auth.uid in chatId.split('_')
+          && !isSuspended()
+          && exists(/databases/$(database)/documents/friends/$(chatId))
+          && !blockedEither(chatId.split('_')[0], chatId.split('_')[1])
+          && request.resource.data.keys().hasOnly(['senderUid', 'text', 'sendAt', 'createdAt'])
+          && request.resource.data.senderUid == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1
+          && request.resource.data.text.size() <= 4000
+          && request.resource.data.sendAt is timestamp
+          && request.resource.data.sendAt > request.time + duration.value(1, 'm')
+          && request.resource.data.sendAt < request.time + duration.value(30, 'd')
+          && request.resource.data.createdAt == request.time;
+
+        allow update: if false;
+
+        allow delete: if signedIn() && request.auth.uid == resource.data.senderUid;
+      }
+    }
+
+    // Per-chat wallpaper choice. Only the owner reads or writes it. Built-in choices only.
+    match /chat_settings/{settingId} {
+      allow read: if signedIn() && (resource == null || resource.data.uid == request.auth.uid);
+
+      allow create, update: if signedIn()
+        && (resource == null || resource.data.uid == request.auth.uid)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'chatId', 'wallpaper', 'updatedAt'])
+        && request.resource.data.chatId is string
+        && settingId == request.auth.uid + '_' + request.resource.data.chatId
+        && request.auth.uid in request.resource.data.chatId.split('_')
+        && request.resource.data.wallpaper in ['default', 'rose', 'sunset', 'ocean', 'sand', 'mint', 'night'];
+
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Channels: one owner posts, subscribers read and react. Name, description and owner are set at creation.
+    // The owner can edit name and description. Anyone can change only the subscriber count, by one, through join or leave.
+    match /channels/{channelId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && !isSuspended()
+        && request.resource.data.keys().hasOnly(['name', 'description', 'ownerUid', 'createdAt', 'subscriberCount'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 60
+        && request.resource.data.description is string && request.resource.data.description.size() <= 300
+        && request.resource.data.subscriberCount == 0
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if signedIn()
+        && (
+          (request.auth.uid == resource.data.ownerUid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description'])
+            && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 60
+            && request.resource.data.description is string && request.resource.data.description.size() <= 300)
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['subscriberCount'])
+            && (request.resource.data.subscriberCount == resource.data.subscriberCount + 1
+              || (request.resource.data.subscriberCount == resource.data.subscriberCount - 1 && request.resource.data.subscriberCount >= 0)))
+        );
+
+      allow delete: if false;
+
+      // Posts: the owner writes; subscribers and the owner read. Only reactions change after posting.
+      match /posts/{postId} {
+        allow read: if signedIn()
+          && (channelOwner(channelId) == request.auth.uid || subscribed(channelId));
+
+        allow create: if signedIn()
+          && !isSuspended()
+          && channelOwner(channelId) == request.auth.uid
+          && request.resource.data.keys().hasOnly(['text', 'ownerUid', 'createdAt', 'reactions'])
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 4000
+          && request.resource.data.reactions.size() == 0
+          && request.resource.data.createdAt == request.time;
+
+        // A reader sets or removes only their own reaction, from a fixed list.
+        allow update: if signedIn()
+          && (channelOwner(channelId) == request.auth.uid || subscribed(channelId))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+          && request.resource.data.reactions.diff(resource.data.reactions).affectedKeys().hasOnly([request.auth.uid])
+          && (!(request.auth.uid in request.resource.data.reactions)
+            || request.resource.data.reactions[request.auth.uid] in ['like', 'love', 'laugh']);
+
+        allow delete: if signedIn() && channelOwner(channelId) == request.auth.uid;
+      }
+    }
+
+    // Subscriptions: id is "<uid>_<channelId>". A person subscribes only to an existing channel, for themselves.
+    match /channel_subscriptions/{subId} {
+      allow read: if signedIn()
+        && (resource == null || resource.data.uid == request.auth.uid);
+
+      allow create: if signedIn()
+        && !isSuspended()
+        && subId == request.resource.data.uid + '_' + request.resource.data.channelId
+        && request.resource.data.keys().hasOnly(['uid', 'channelId', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.channelId is string
+        && request.resource.data.createdAt == request.time
+        && exists(/databases/$(database)/documents/channels/$(request.resource.data.channelId));
+
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // AI assistant chat: assistant_chats/{uid}/messages. Only the owner reads.
+    // The app may add only its own question: role 'user', kind 'text', 1-2000 characters, server time.
+    // The server writes the answers and edited photos (admin rights), so the app cannot write them.
+    // Editing and deleting are denied. assistant_usage (daily limits) is server-only, so the catch-all denies it.
+    match /assistant_chats/{uid}/messages/{messageId} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && !isSuspended()
+        && request.resource.data.keys().hasOnly(['role', 'kind', 'text', 'createdAt'])
+        && request.resource.data.role == 'user'
+        && request.resource.data.kind == 'text'
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1
+        && request.resource.data.text.size() <= 2000
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

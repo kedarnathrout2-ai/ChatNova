@@ -1,0 +1,120 @@
+rules_version = '2';
+
+// Deny by default. Each path below has its own rule; anything not listed is refused.
+// Size and type limits here match app/src/main/java/com/chatnova/app/util/MediaLimits.kt.
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Documents allowed in chat (PDF, Word, Excel, PowerPoint, plain text).
+    function documentType() {
+      return request.resource.contentType in [
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.ms-excel',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'application/vnd.ms-powerpoint',
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        'text/plain'
+      ];
+    }
+
+    // Overall attachment rule: each type has its own cap (image 10 MB, video 50 MB, voice 10 MB, document 20 MB).
+    function attachmentOk() {
+      return (request.resource.contentType.matches('image/(jpeg|png|webp)') && request.resource.size <= 10 * 1024 * 1024)
+        || (request.resource.contentType.matches('video/(mp4|3gpp|webm)') && request.resource.size <= 50 * 1024 * 1024)
+        || (request.resource.contentType == 'audio/mp4' && request.resource.size <= 10 * 1024 * 1024)
+        || (documentType() && request.resource.size <= 20 * 1024 * 1024);
+    }
+
+    // The signed-in user is a participant of this one-to-one chat.
+    function chatMember(chatId) {
+      return firestore.exists(/databases/(default)/documents/chats/$(chatId))
+        && request.auth.uid in firestore.get(/databases/(default)/documents/chats/$(chatId)).data.participants;
+    }
+
+    // The signed-in user is a member of this group (membership doc exists).
+    function groupMember(groupId) {
+      return firestore.exists(/databases/(default)/documents/groups/$(groupId)/members/$(request.auth.uid));
+    }
+
+    // The signed-in user is an admin of this group.
+    function groupAdmin(groupId) {
+      return firestore.exists(/databases/(default)/documents/groups/$(groupId)/members/$(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/groups/$(groupId)/members/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Profile photo: each user may write only their own photo, up to 2 MB, image type.
+    match /profile_pictures/{fileName} {
+      allow read: if signedIn();
+      allow write: if signedIn()
+        && fileName == request.auth.uid + '.jpg'
+        && request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if signedIn()
+        && fileName == request.auth.uid + '.jpg';
+    }
+
+    // Chat attachments: chat_media/<chatId>/<senderUid>/<messageId>/<file>.
+    // Only the sender may upload, only once per name (create, not overwrite), and only for chat members to read.
+    match /chat_media/{chatId}/{senderUid}/{messageId}/{fileName} {
+      allow read: if signedIn() && chatMember(chatId);
+      allow create: if signedIn()
+        && request.auth.uid == senderUid
+        && chatMember(chatId)
+        && attachmentOk();
+      allow delete: if signedIn() && request.auth.uid == senderUid;
+    }
+
+    // Story media: story_media/<uid>/<storyId>/<file>. Only the owner uploads and deletes.
+    // Reading needs a signed-in user; the story document decides who may see the story.
+    match /story_media/{ownerUid}/{storyId}/{fileName} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.auth.uid == ownerUid
+        && attachmentOk();
+      allow delete: if signedIn() && request.auth.uid == ownerUid;
+    }
+
+    // Group attachments: group_media/<groupId>/<senderUid>/<messageId>/<file>. Members only.
+    match /group_media/{groupId}/{senderUid}/{messageId}/{fileName} {
+      allow read: if signedIn() && groupMember(groupId);
+      allow create: if signedIn()
+        && request.auth.uid == senderUid
+        && groupMember(groupId)
+        && attachmentOk();
+      allow delete: if signedIn() && request.auth.uid == senderUid;
+    }
+
+    // Group picture: group_pictures/<groupId>/picture.jpg. Admins write; any signed-in user reads.
+    match /group_pictures/{groupId}/{fileName} {
+      allow read: if signedIn();
+      allow write: if signedIn()
+        && groupAdmin(groupId)
+        && fileName == 'picture.jpg'
+        && request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // AI assistant photos: assistant_media/<uid>/<jobId>/<fileName>.
+    // The owner uploads one source.jpg (JPEG, up to 10 MB), once (create only, no overwrite).
+    // The owner reads their own files. The server writes edited.png with admin rights.
+    // The app cannot update or delete files here.
+    match /assistant_media/{uid}/{jobId}/{fileName} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && fileName == 'source.jpg'
+        && request.resource.contentType == 'image/jpeg'
+        && request.resource.size <= 10 * 1024 * 1024;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
