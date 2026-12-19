@@ -22,6 +22,10 @@ object PhoneAuthErrors {
         if (e is FirebaseNetworkException) {
             return "No internet connection. Check your connection and try again."
         }
+        // Firebase reports a missing project setup for this app as CONFIGURATION_NOT_FOUND inside the message text.
+        if (e.message.orEmpty().contains("CONFIGURATION_NOT_FOUND")) {
+            return "Phone sign-in is not set up for this app yet. The app owner needs to check the sign-in setup in Firebase."
+        }
         val code = (e as? FirebaseAuthException)?.errorCode
         return when (code) {
             "ERROR_INVALID_VERIFICATION_CODE" -> "That code is not correct. Check the 6 digits and try again."
