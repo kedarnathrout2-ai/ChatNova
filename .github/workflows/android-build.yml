@@ -41,10 +41,9 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install SDK packages
+        # The GitHub Ubuntu image already has the Android SDK (ANDROID_HOME) and sdkmanager.
+        # The older setup-android action failed on the removed "tools" package, so it is not used.
         run: |
           yes | sdkmanager --licenses > /dev/null
           sdkmanager "platforms;${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools"
