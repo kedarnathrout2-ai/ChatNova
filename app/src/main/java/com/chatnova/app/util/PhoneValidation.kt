@@ -8,6 +8,45 @@ object PhoneValidation {
     private const val INDIA_DIAL = "91"
     private const val INDIA_NATIONAL_LENGTH = 10
 
+    /** Longest national number the number box accepts for this country code: 10 for India, 12 otherwise. */
+    fun maxInputLength(dialCode: String): Int {
+        return if (dialCode.filter { it.isDigit() } == INDIA_DIAL) INDIA_NATIONAL_LENGTH else MAX_NATIONAL
+    }
+
+    /**
+     * Cleans what is typed or pasted in the number box: digits only, never longer than the country allows.
+     * A pasted number with the country code ("+91 98765 43210") loses the country code, and a leading
+     * trunk zero is dropped when the text is too long.
+     */
+    fun cleanNationalInput(dialCode: String, raw: String): String {
+        val dial = dialCode.filter { it.isDigit() }
+        val limit = maxInputLength(dial)
+        var digits = raw.filter { it.isDigit() }
+        val typedWithCountryCode = raw.trimStart().startsWith("+") || digits.length >= limit + dial.length
+        if (dial.isNotEmpty() && typedWithCountryCode && digits.startsWith(dial)) {
+            digits = digits.substring(dial.length)
+        }
+        if (digits.length > limit && digits.startsWith("0")) {
+            digits = digits.substring(1)
+        }
+        return digits.take(limit)
+    }
+
+    /**
+     * Plain-English hint for the number box while the number is incomplete or wrong.
+     * Returns null when the number is valid, so the Send button can be used.
+     */
+    fun hint(dialCode: String, nationalInput: String): String? {
+        if (validate(dialCode, nationalInput) is ValidationResult.Valid<*>) return null
+        val dial = dialCode.filter { it.isDigit() }
+        val national = nationalInput.filter { it.isDigit() }.trimStart('0')
+        return when {
+            dial == INDIA_DIAL && national.length < INDIA_NATIONAL_LENGTH -> "Enter 10 digit mobile number"
+            dial == INDIA_DIAL -> "Indian mobile numbers start with 6, 7, 8 or 9."
+            else -> "Enter a mobile number with $MIN_NATIONAL to $MAX_NATIONAL digits."
+        }
+    }
+
     /**
      * Builds an E.164 number ("+<country code><national number>"), for example "+919876543210".
      * A leading trunk zero is dropped ("098765..." becomes "98765..."), and for India a typed

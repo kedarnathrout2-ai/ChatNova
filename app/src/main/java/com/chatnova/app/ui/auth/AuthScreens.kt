@@ -332,11 +332,19 @@ private fun PhoneStepContent(
             modifier = Modifier.weight(1f),
         )
     }
+    state.numberHint?.let { hint ->
+        Text(
+            text = hint,
+            style = MaterialTheme.typography.bodySmall,
+            color = TextMuted,
+            modifier = Modifier.padding(start = 4.dp, top = 6.dp),
+        )
+    }
     AuthErrorBanner(text = state.error, modifier = Modifier.padding(top = 14.dp))
     ChatNovaButton(
         text = if (state.busy) "Sending code..." else "Send code",
         onClick = onSend,
-        enabled = !state.busy,
+        enabled = !state.busy && state.canSendCode,
         modifier = Modifier.padding(top = 20.dp),
     )
 }

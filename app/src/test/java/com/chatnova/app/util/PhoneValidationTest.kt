@@ -1,6 +1,7 @@
 package com.chatnova.app.util
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -90,5 +91,36 @@ class PhoneValidationTest {
             ValidationResult.Valid("+353123456789012"),
             PhoneValidation.validate("353", "123456789012"),
         )
+    }
+
+    @Test
+    fun cleanInputKeepsOnlyDigitsAndLimitsIndiaToTenDigits() {
+        assertEquals("9876543210", PhoneValidation.cleanNationalInput("91", "98765 43210"))
+        assertEquals("9876543210", PhoneValidation.cleanNationalInput("91", "98765432109"))
+    }
+
+    @Test
+    fun cleanInputDropsPastedCountryCode() {
+        assertEquals("9876543210", PhoneValidation.cleanNationalInput("91", "+91 98765 43210"))
+        assertEquals("9876543210", PhoneValidation.cleanNationalInput("91", "919876543210"))
+    }
+
+    @Test
+    fun cleanInputDropsLeadingTrunkZeroWhenTooLong() {
+        assertEquals("9876543210", PhoneValidation.cleanNationalInput("91", "09876543210"))
+    }
+
+    @Test
+    fun hintIsNullOnlyForValidNumber() {
+        assertNull(PhoneValidation.hint("91", "9876543210"))
+        assertEquals("Enter 10 digit mobile number", PhoneValidation.hint("91", "98765"))
+        assertEquals("Enter 10 digit mobile number", PhoneValidation.hint("91", ""))
+        assertEquals("Indian mobile numbers start with 6, 7, 8 or 9.", PhoneValidation.hint("91", "1234567890"))
+    }
+
+    @Test
+    fun sendIsNotPossibleWithIncompleteIndianNumber() {
+        assertTrue(PhoneValidation.validate("91", "98765") is ValidationResult.Invalid)
+        assertTrue(PhoneValidation.validate("91", "") is ValidationResult.Invalid)
     }
 }

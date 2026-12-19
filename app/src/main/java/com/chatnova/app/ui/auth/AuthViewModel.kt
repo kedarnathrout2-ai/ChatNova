@@ -30,7 +30,15 @@ data class AuthUiState(
     val error: String? = null,
     val info: String? = null,
     val resendSecondsLeft: Int = 0,
-)
+) {
+    /** True only when the typed number is complete and valid, so "Send code" can be pressed. */
+    val canSendCode: Boolean
+        get() = PhoneValidation.validate(country.dialCode, nationalInput) is ValidationResult.Valid<*>
+
+    /** Hint under the number box while the number is incomplete. Null when the number is valid. */
+    val numberHint: String?
+        get() = PhoneValidation.hint(country.dialCode, nationalInput)
+}
 
 /** Drives the phone sign-in. Codes and results come only from Firebase Phone Auth callbacks. */
 class AuthViewModel(private val repos: Repositories) : ViewModel() {
@@ -44,11 +52,19 @@ class AuthViewModel(private val repos: Repositories) : ViewModel() {
     private var cooldownJob: Job? = null
 
     fun onCountryChange(country: Country) {
-        _state.update { it.copy(country = country, error = null) }
+        _state.update {
+            it.copy(
+                country = country,
+                nationalInput = PhoneValidation.cleanNationalInput(country.dialCode, it.nationalInput),
+                error = null,
+            )
+        }
     }
 
     fun onNationalChange(value: String) {
-        _state.update { it.copy(nationalInput = value.filter { c -> c.isDigit() }.take(15), error = null) }
+        _state.update {
+            it.copy(nationalInput = PhoneValidation.cleanNationalInput(it.country.dialCode, value), error = null)
+        }
     }
 
     fun onCodeChange(value: String) {
