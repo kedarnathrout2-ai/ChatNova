@@ -45,8 +45,13 @@ jobs:
         # The GitHub Ubuntu image already has the Android SDK (ANDROID_HOME) and sdkmanager.
         # The older setup-android action failed on the removed "tools" package, so it is not used.
         run: |
-          yes | sdkmanager --licenses > /dev/null
-          sdkmanager "platforms;${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools"
+          set -eu
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(ls -d "${SDK_ROOT}"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n 1)"
+          echo "Using ${SDKMANAGER}"
+          # Accept the licences (already accepted on the runner image, so a failure here is not fatal).
+          printf 'y\n%.0s' $(seq 1 50) | "${SDKMANAGER}" --licenses > /dev/null || true
+          "${SDKMANAGER}" "platforms;${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools"
 
       - name: Set up Gradle (pinned version)
         uses: gradle/actions/setup-gradle@v4
