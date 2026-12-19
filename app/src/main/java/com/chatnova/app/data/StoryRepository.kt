@@ -214,14 +214,19 @@ class StoryRepository(
     /** Records that I viewed a story. Written once; a second call is ignored. */
     suspend fun markViewed(story: Story, myUid: String) {
         try {
-            db.collection("story_views").document("${story.id}_$myUid").create(
-                mapOf(
-                    "storyId" to story.id,
-                    "viewerUid" to myUid,
-                    "ownerUid" to story.ownerUid,
-                    "viewedAt" to FieldValue.serverTimestamp(),
-                ),
-            ).await()
+            val ref = db.collection("story_views").document("${story.id}_$myUid")
+            val data = mapOf(
+                "storyId" to story.id,
+                "viewerUid" to myUid,
+                "ownerUid" to story.ownerUid,
+                "viewedAt" to FieldValue.serverTimestamp(),
+            )
+            db.runTransaction { tx ->
+                if (!tx.get(ref).exists()) {
+                    tx.set(ref, data)
+                }
+                null
+            }.await()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

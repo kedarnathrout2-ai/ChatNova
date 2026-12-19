@@ -2,7 +2,7 @@ package com.chatnova.app.ui.stories
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.compose.viewModelFactory
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.viewmodel.initializer
 import com.chatnova.app.data.ChatRepository
 import com.chatnova.app.data.Repositories

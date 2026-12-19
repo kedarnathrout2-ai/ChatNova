@@ -114,7 +114,7 @@ class AssistantRepository(
         val result = functions.getHttpsCallable("askAssistant")
             .call(hashMapOf<String, Any>("text" to text, "mode" to mode))
             .await()
-        return (result.data as? Map<*, *>)?.get("reply") as? String
+        return (result.getData() as? Map<*, *>)?.get("reply") as? String
             ?: throw AssistantException("AI ka jawab nahi mila. Dobara try karein.")
     }
 
@@ -126,7 +126,7 @@ class AssistantRepository(
         val payload = hashMapOf<String, Any>("mode" to mode, "text" to text)
         if (!targetLanguage.isNullOrBlank()) payload["targetLanguage"] = targetLanguage
         val result = functions.getHttpsCallable("chatHelp").call(payload).await()
-        val out = (result.data as? Map<*, *>)?.get("text") as? String
+        val out = (result.getData() as? Map<*, *>)?.get("text") as? String
             ?: throw AssistantException("AI ka jawab nahi mila. Dobara try karein.")
         return out
     }
