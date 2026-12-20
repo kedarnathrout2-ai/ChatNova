@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import com.chatnova.app.ChatNovaApp
 import com.chatnova.app.data.Repositories
 import com.chatnova.app.ui.auth.AuthScreen
+import com.chatnova.app.ui.auth.VerifyEmailScreen
 import com.chatnova.app.ui.components.ChatNovaLogo
 import com.chatnova.app.ui.components.ErrorLine
 import com.chatnova.app.ui.components.FullScreenLoading
@@ -53,6 +54,11 @@ fun RootScreen() {
             mode = ProfileEditorMode.SETUP,
             initial = null,
             onDone = { vm.refresh() },
+        )
+        is SessionState.NeedsVerification -> VerifyEmailScreen(
+            repos = repos,
+            email = s.email,
+            onVerified = { vm.refresh() },
         )
         is SessionState.Ready -> MainScaffold(
             repos = repos,

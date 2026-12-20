@@ -76,12 +76,23 @@ fun AuthScreen(repos: Repositories) {
         },
     )
     val state by vm.state.collectAsState()
+    val accountVm: AccountSignInViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer { AccountSignInViewModel(repos) }
+        },
+    )
+    val accountState by accountVm.state.collectAsState()
     val activity = LocalContext.current.findActivity()
-    var showWelcome by rememberSaveable { mutableStateOf(true) }
+    var page by rememberSaveable { mutableStateOf(AuthPage.WELCOME) }
     var pickingCountry by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = !showWelcome && state.step == AuthStep.CODE) {
+    // In the phone code step, back goes to the number step first.
+    BackHandler(enabled = page == AuthPage.PHONE && state.step == AuthStep.CODE) {
         vm.backToPhone()
+    }
+    // Every other page goes back one step: phone and email to the chooser, the chooser to the welcome screen.
+    BackHandler(enabled = page != AuthPage.WELCOME && !(page == AuthPage.PHONE && state.step == AuthStep.CODE)) {
+        page = if (page == AuthPage.CHOOSE) AuthPage.WELCOME else AuthPage.CHOOSE
     }
 
     Box(
@@ -90,37 +101,55 @@ fun AuthScreen(repos: Repositories) {
             .background(ChatNovaGradient),
     ) {
         AnimatedContent(
-            targetState = showWelcome,
+            targetState = page,
             transitionSpec = {
                 fadeIn(animationSpec = tween(450)) togetherWith fadeOut(animationSpec = tween(300))
             },
-            label = "auth-welcome",
+            label = "auth-page",
             modifier = Modifier.fillMaxSize(),
-        ) { welcome ->
-            if (welcome) {
-                WelcomeScreen(onStart = { showWelcome = false })
-            } else if (activity == null) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .systemBarsPadding()
-                        .padding(24.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    AuthErrorBanner(text = "This screen cannot open right now. Please close the app and open it again.")
-                }
-            } else {
-                AuthForm(
-                    state = state,
-                    onOpenCountries = { pickingCountry = true },
-                    onNationalChange = vm::onNationalChange,
-                    onSend = { vm.sendCode(activity) },
-                    onCodeChange = vm::onCodeChange,
-                    onVerify = vm::verifyCode,
-                    onResend = { vm.resendCode(activity) },
-                    onChangeNumber = vm::backToPhone,
+        ) { current ->
+            when (current) {
+                AuthPage.WELCOME -> WelcomeScreen(onStart = { page = AuthPage.CHOOSE })
+                AuthPage.CHOOSE -> ChooserScreen(
+                    state = accountState,
+                    onGoogle = { if (activity != null) accountVm.signInWithGoogle(activity) },
+                    onEmail = {
+                        accountVm.setMode(EmailMode.SIGN_IN)
+                        page = AuthPage.EMAIL
+                    },
+                    onPhone = { page = AuthPage.PHONE },
                 )
+                AuthPage.EMAIL -> EmailSignInScreen(
+                    state = accountState,
+                    onEmailChange = accountVm::onEmailChange,
+                    onPasswordChange = accountVm::onPasswordChange,
+                    onModeChange = accountVm::setMode,
+                    onSubmit = accountVm::submitEmail,
+                    onBack = { page = AuthPage.CHOOSE },
+                )
+                AuthPage.PHONE -> if (activity == null) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .systemBarsPadding()
+                            .padding(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        AuthErrorBanner(text = "This screen cannot open right now. Please close the app and open it again.")
+                    }
+                } else {
+                    AuthForm(
+                        state = state,
+                        onOpenCountries = { pickingCountry = true },
+                        onNationalChange = vm::onNationalChange,
+                        onSend = { vm.sendCode(activity) },
+                        onCodeChange = vm::onCodeChange,
+                        onVerify = vm::verifyCode,
+                        onResend = { vm.resendCode(activity) },
+                        onChangeNumber = vm::backToPhone,
+                    )
+                }
             }
         }
     }

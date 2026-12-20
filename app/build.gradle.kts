@@ -80,6 +80,10 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
     // Current location for the chat "Location" option. Only used after the user grants permission.
     implementation("com.google.android.gms:play-services-location:21.3.0")
+    // Google sign-in: account picker through Credential Manager, then Firebase signInWithCredential.
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 
     testImplementation("junit:junit:4.13.2")
 }

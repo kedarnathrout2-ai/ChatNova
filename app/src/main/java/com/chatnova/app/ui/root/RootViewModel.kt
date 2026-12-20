@@ -17,6 +17,8 @@ sealed interface SessionState {
     data object NotConfigured : SessionState
     data object SignedOut : SessionState
     data object NeedsProfile : SessionState
+    /** Signed in with email and password, but the address is not confirmed yet. */
+    data class NeedsVerification(val email: String?) : SessionState
     data class Ready(val account: MyAccount) : SessionState
     data class LoadFailed(val message: String) : SessionState
 }
@@ -54,6 +56,9 @@ class RootViewModel(private val repos: Repositories?) : ViewModel() {
 
     private suspend fun resolve(r: Repositories, uid: String?): SessionState {
         if (uid == null) return SessionState.SignedOut
+        if (r.auth.emailVerificationPending()) {
+            return SessionState.NeedsVerification(r.auth.currentEmail())
+        }
         return try {
             val account = r.users.getMyAccount(uid)
             if (account == null) SessionState.NeedsProfile else SessionState.Ready(account)

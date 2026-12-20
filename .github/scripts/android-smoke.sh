@@ -2,9 +2,8 @@
 # Emulator smoke test for ChatNova. Runs on the CI emulator after it has booted.
 #   1. Installs the debug APK and opens the app.
 #   2. Fails if the app crashes at launch (or at any point during the test).
-#   3. Screenshots the welcome screen, then types 5 test digits into the number box and screenshots
-#      (the Send code button should be off), then 5 more digits and screenshots (the button should be on).
-# It never taps "Send code", never types a code and never sends an SMS.
+#   3. Screenshots the sign-in chooser (Continue with Google / Continue with email), then opens the
+#      "Use phone number" page and screenshots it. Nothing is typed and no phone number or code is used.
 # Output goes to smoke-out/ in the workspace: screenshots, UI dumps, logcat and result.txt.
 set -uo pipefail
 
@@ -66,28 +65,6 @@ shot() {
   if [ -s "$OUT/$1" ]; then note "Screenshot saved: $1"; else fail "Could not take the screenshot $1."; fi
 }
 
-# Scrolls the white form up so the Send code button is above the keyboard when the keyboard is open.
-scroll_form_up() {
-  local size w h
-  size="$(adb_ shell wm size 2>/dev/null | tr -d '\r' | grep -m1 -o '[0-9][0-9]*x[0-9][0-9]*')"
-  w="${size%x*}"; h="${size#*x}"
-  if [ -z "$w" ] || [ -z "$h" ]; then w=1080; h=2400; fi
-  for _ in 1 2; do
-    adb_ shell input swipe "$((w / 2))" "$((h * 55 / 100))" "$((w / 2))" "$((h * 20 / 100))" 300
-    sleep 1
-  done
-}
-
-# Records whether the Send code button is enabled (the accessibility state of the control on screen).
-report_send_button() {
-  local coords
-  if coords="$(find_ui text "Send code")"; then
-    note "$1: Send code button enabled=$(echo "$coords" | awk '{print $3}') clickable=$(echo "$coords" | awk '{print $4}')"
-  else
-    note "$1: Send code button not found on screen"
-  fi
-}
-
 save_logs() {
   adb_ logcat -d -v time > "$OUT/logcat-full.txt" 2>/dev/null
   grep -E "FATAL EXCEPTION|AndroidRuntime|Process: ${PKG}" "$OUT/logcat-full.txt" > "$OUT/crash-lines.txt" 2>/dev/null || true
@@ -120,6 +97,7 @@ main() {
   sleep 10
   if crashed; then fail "The app crashed at launch."; return; fi
 
+  # The first screen is the welcome page. Its "Get started" button leads to the sign-in chooser.
   wait_for_text "Get started" 120
   case $? in
     0) ;;
@@ -131,31 +109,31 @@ main() {
   note "Welcome screen shown, app did not crash at launch."
 
   if ! tap_text "Get started"; then fail "The Get started button could not be tapped."; return; fi
-  wait_for_text "Enter your mobile number" 40
+  wait_for_text "Continue with Google" 40
   case $? in
     0) ;;
-    2) fail "The app crashed when opening the phone number screen."; return ;;
-    *) fail "The phone number screen did not appear within 40 seconds."; return ;;
+    2) fail "The app crashed when opening the sign-in chooser."; return ;;
+    *) fail "The sign-in chooser did not appear within 40 seconds."; return ;;
   esac
-
-  local coords x y
-  coords="$(find_ui class android.widget.EditText)" || { fail "The mobile number box was not found."; return; }
-  read -r x y _ <<<"$coords"
-  adb_ shell input tap "$x" "$y"
   sleep 2
-  adb_ shell input text 98765
-  sleep 2
-  report_send_button "After 5 digits"
-  shot "02-phone-5-digits.png"
+  shot "02-chooser.png"
+  note "Sign-in chooser shown with Continue with Google."
 
-  adb_ shell input text 43210
-  sleep 2
-  scroll_form_up
-  sleep 1
-  report_send_button "After 10 digits"
-  shot "03-phone-10-digits.png"
+  if find_ui text "Continue with email" >/dev/null 2>&1; then
+    note "Continue with email button found."
+  else
+    fail "The Continue with email button was not found."
+  fi
 
-  if crashed; then fail "The app crashed while the number was typed."; return; fi
+  if tap_text "Use phone number"; then
+    sleep 3
+    shot "03-phone-page.png"
+    note "Phone page opened from Use phone number."
+  else
+    fail "The Use phone number button could not be tapped."
+  fi
+
+  if crashed; then fail "The app crashed during the test."; return; fi
   if [ -z "$(adb_ shell pidof "$PKG" 2>/dev/null | tr -d '\r')" ]; then fail "The app closed during the test."; return; fi
   note "The app stayed open through the whole test and did not crash."
 }
