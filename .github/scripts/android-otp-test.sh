@@ -66,6 +66,44 @@ shot() {
   if [ -s "$OUT/$1" ]; then note "Screenshot saved: $1"; else fail "Could not take the screenshot $1."; fi
 }
 
+# Screens that can show the typed number are saved with the number hidden. The raw picture stays in otp-work/
+# (not uploaded). If the number cannot be hidden, no picture is kept.
+shot_masked() {
+  local raw="$WORK/raw-$1"
+  adb_ exec-out screencap -p > "$raw" 2>/dev/null
+  if [ ! -s "$raw" ]; then fail "Could not take the screenshot $1."; return; fi
+  if dump_ui && python3 "$HERE/mask_screen.py" "$UI" "$raw" "$OUT/$1" >> "$RESULT" 2>&1 && [ -s "$OUT/$1" ]; then
+    note "Screenshot saved: $1 (typed number hidden)"
+  else
+    rm -f "$OUT/$1"
+    fail "Could not hide the number in $1, so that picture was not kept."
+  fi
+}
+
+# Last check before upload: no kept file may contain the test number in any digit form.
+scrub_outputs() {
+  python3 - "$OUT" <<'PY'
+import os, re, sys
+number = os.environ.get("TEST_PHONE", "")
+root = sys.argv[1]
+if not number:
+    sys.exit(0)
+for dirpath, _, files in os.walk(root):
+    for name in files:
+        path = os.path.join(dirpath, name)
+        if name.endswith(".png"):
+            continue
+        try:
+            with open(path, "r", encoding="utf-8", errors="ignore") as fh:
+                digits = re.sub(r"\D", "", fh.read())
+        except OSError:
+            continue
+        if number in digits:
+            os.remove(path)
+            print(f"Removed {name}: it held the test number.")
+PY
+}
+
 # Lists the texts on screen with phone-like numbers hidden.
 screen_texts() {
   dump_ui || { note "Screen text could not be read."; return; }
@@ -145,7 +183,7 @@ main() {
   sleep 2
   adb_ shell input keyevent 111 >/dev/null 2>&1 || true
   sleep 2
-  shot "02-number-typed.png"
+  shot_masked "02-number-typed.png"
   screen_texts "before Send code"
 
   if crashed; then fail "The app crashed while the number was typed. Nothing was sent."; return; fi
@@ -170,13 +208,14 @@ main() {
     note "Result: the code screen did not appear within 25 seconds."
   fi
   if crashed; then fail "The app crashed after Send code was tapped."; fi
-  shot "03-after-send-code.png"
+  shot_masked "03-after-send-code.png"
   screen_texts "after Send code"
   if [ -z "$(adb_ shell pidof "$PKG" 2>/dev/null | tr -d '\r')" ]; then note "The app is not running any more."; fi
 }
 
 main
 save_logs
+scrub_outputs
 note "Send code tapped: ${SEND_TAPPED}"
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   { echo "### Phone sign-in test"; echo '```'; cat "$RESULT"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

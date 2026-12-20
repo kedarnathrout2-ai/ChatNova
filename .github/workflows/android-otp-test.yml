@@ -83,6 +83,9 @@ jobs:
       - name: Build the debug APK
         run: ./gradlew --no-daemon --stacktrace assembleDebug
 
+      - name: Make sure ImageMagick is installed (used to hide the number in screenshots)
+        run: command -v convert >/dev/null 2>&1 || sudo apt-get install -y imagemagick
+
       - name: Run the phone sign-in check
         uses: reactivecircus/android-emulator-runner@v2
         env:
