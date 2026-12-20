@@ -134,7 +134,7 @@ jobs:
           - **ChatNova-debug-build-${RUN_NUMBER}.apk**: install this on an Android phone to try the app (debug build, signed with the debug key).
           - **ChatNova-release-unsigned-build-${RUN_NUMBER}.aab**: for Google Play. It is NOT signed yet and must be signed with your upload key before Play accepts it.
 
-          The app has been written but not yet tested on a phone. Expect that the first builds may show problems.
+          What was checked: the app compiles, the unit tests pass, and the app opens on an emulator (welcome and phone-number screens, no crash). What was NOT checked yet: a real phone, a live phone sign-in, and the Firebase rules and indexes, which are not deployed yet. Expect some features to show problems on a real phone.
           EOF
           gh release create "${tag}" \
             --repo "${GITHUB_REPOSITORY}" \
