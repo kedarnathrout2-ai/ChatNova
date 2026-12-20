@@ -1,16 +1,18 @@
 # ChatNova build status
 
-Last updated: 2026-12-17
+Last updated: 2026-12-20
 
 ## Compile status
 
-Not compiled. No JDK, Gradle or Android SDK was available on the machine where this code was written, and none on the compute machine either. Nothing has been built, run on a device, or tested against a Firebase project.
+Stage 1 (login and profile, chat, Fun Zone, home feed) compiles on GitHub's build machines (branch `stage-1`, commit c305d65, then merged into main). The debug APK and release AAB build. The unit tests pass. The emulator smoke test passes: the app installs, opens on the welcome screen, the phone-number screen accepts typed digits, and the app does not crash. No real phone has been tested yet, no live phone sign-in has been run (that test sends a real SMS, so it is run only on request), and the Firebase rules, indexes and storage rules are not deployed to the project yet.
+
+Earlier text on this page said the code had never been compiled. That is no longer true, but the features below are still not tested on a real phone against a live Firebase project.
 
 Colours (2026-12-17): deep rich red primary and soft yellow accent in `ui/theme` for light and dark mode, neutral surfaces, shared red-to-warm-yellow gradient (`ChatNovaGradient`) on the logo, launcher icon colours in the drawable XML changed to match; text contrast checked by calculation to WCAG AA; not compiled, so check the theme, logo and icon on a first build.
 
 Checks done: every file was read, and calls between files (view models, repositories, screens, rules) were checked by reading. The Cloud Functions files (`index.js`, `assistant/index.js`, `assistant/provider.js`, `assistant/safety.js`) passed a syntax check, and the JSON and rules files were parsed or read through. Expect a first Android Studio build to show small API or import errors. Fix those before testing features.
 
-Unit tests are written but not run: ChatIdTest, PhoneValidationTest, SearchHistoryTest, UsernameValidationTest, PhoneLookupTest, FriendRulesTest, MediaLimitsTest, GroupPathsTest, GroupRulesTest, StoryRulesTest, ChatRulesTest (edit window, scheduling checks, reaction toggle, smart reply parsing, chat export, wallpapers). There is no unit test for the assistant yet.
+Unit tests (run on GitHub, passing): FunZoneLogicTest (scoring, streaks, leaderboard ranking, badges), HashtagsTest, QuestionBankTest, plus the earlier tests listed here. The earlier tests named in this paragraph were written before the first build; they are now part of the passing run: ChatIdTest, PhoneValidationTest, SearchHistoryTest, UsernameValidationTest, PhoneLookupTest, FriendRulesTest, MediaLimitsTest, GroupPathsTest, GroupRulesTest, StoryRulesTest, ChatRulesTest (edit window, scheduling checks, reaction toggle, smart reply parsing, chat export, wallpapers). There is no unit test for the assistant yet.
 
 Cloud Functions added in phase 1 (`functions/index.js`, `functions/assistant/index.js`) passed `node --check` only. The indexes JSON was checked by reading. Nothing was deployed or run.
 
