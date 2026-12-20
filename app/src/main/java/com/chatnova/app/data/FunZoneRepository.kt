@@ -42,7 +42,7 @@ class FunZoneRepository(private val db: FirebaseFirestore) {
         nowMs: Long = System.currentTimeMillis(),
     ): RoundResult {
         if (total < 1 || total > MAX_TOTAL || correct < 0 || correct > total) {
-            return RoundResult.Failed("Score check nahi ho paya. Game dobara khelein.")
+            return RoundResult.Failed("Could not check the score. Play the game again.")
         }
         val today = FunZoneLogic.dayNumber(nowMs)
         val week = FunZoneLogic.weekKey(nowMs)

@@ -23,15 +23,15 @@ object DeviceLocation {
             .getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, CancellationTokenSource().token)
             .await()
         if (fix == null) {
-            Result.failure(IllegalStateException("Location abhi nahi mili. GPS on karke dobara try karein."))
+            Result.failure(IllegalStateException("Could not get your location yet. Turn on GPS and try again."))
         } else {
             Result.success(LatLng(fix.latitude, fix.longitude))
         }
     } catch (e: CancellationException) {
         throw e
     } catch (e: SecurityException) {
-        Result.failure(IllegalStateException("Location ki permission chahiye."))
+        Result.failure(IllegalStateException("Location permission is needed."))
     } catch (e: Exception) {
-        Result.failure(IllegalStateException("Location nahi mil paayi. Dobara try karein."))
+        Result.failure(IllegalStateException("Could not get your location. Try again."))
     }
 }

@@ -43,7 +43,7 @@ fun LocationBubble(lat: Double?, lng: Double?) {
                 },
             ) { Text("Map kholein") }
         } else {
-            Text(text = "Location ki jaankari adhoori hai.", style = MaterialTheme.typography.bodySmall)
+            Text(text = "Location details are incomplete.", style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -57,12 +57,12 @@ fun ContactBubble(name: String?, username: String?, contactUid: String?, onOpenP
             Spacer(Modifier.width(6.dp))
             Text(text = "Contact", style = MaterialTheme.typography.titleSmall)
         }
-        Text(text = name.orEmpty().ifEmpty { "Naam nahi hai" }, style = MaterialTheme.typography.bodyLarge)
+        Text(text = name.orEmpty().ifEmpty { "No name" }, style = MaterialTheme.typography.bodyLarge)
         if (!username.isNullOrEmpty()) {
             Text(text = "@$username", style = MaterialTheme.typography.bodySmall)
         }
         if (contactUid != null) {
-            TextButton(onClick = { onOpenProfile(contactUid) }) { Text("Profile dekhein") }
+            TextButton(onClick = { onOpenProfile(contactUid) }) { Text("View profile") }
         }
     }
 }

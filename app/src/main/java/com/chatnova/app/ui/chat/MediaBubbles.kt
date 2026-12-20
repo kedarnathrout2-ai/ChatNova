@@ -159,7 +159,7 @@ private fun FileBubble(url: String, name: String?, sizeBytes: Long?) {
 fun UploadRow(item: UploadItem, onDismiss: (String) -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         Text(
-            text = "Upload ho raha hai: ${item.label}",
+            text = "Uploading: ${item.label}",
             style = MaterialTheme.typography.bodySmall,
         )
         if (item.error == null) {
@@ -178,7 +178,7 @@ fun UploadRow(item: UploadItem, onDismiss: (String) -> Unit) {
                 TextButton(onClick = { onDismiss(item.id) }) {
                     Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Hatayein")
+                    Text("Remove")
                 }
             }
         }

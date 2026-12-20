@@ -60,7 +60,7 @@ fun ProfileEditorScreen(
 ) {
     val uid = repos.auth.currentUid
     if (uid == null) {
-        ErrorLine(text = "Login dobara karein")
+        ErrorLine(text = "Log in again")
         return
     }
     val appContext = LocalContext.current.applicationContext
@@ -83,12 +83,12 @@ fun ProfileEditorScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(if (mode == ProfileEditorMode.SETUP) "Profile banayein" else "Profile edit karein")
+                    Text(if (mode == ProfileEditorMode.SETUP) "Create profile" else "Edit profile")
                 },
                 navigationIcon = {
                     if (onBack != null) {
                         IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wapas")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                         }
                     }
                 },
@@ -105,7 +105,7 @@ fun ProfileEditorScreen(
         ) {
             if (mode == ProfileEditorMode.SETUP) {
                 Text(
-                    text = "Ye jaankari dusre log dekh sakte hain. Phone number kisi ko nahi dikhaya jayega.",
+                    text = "Other people can see this information. Your phone number will not be shown to anyone.",
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(bottom = 16.dp),
@@ -130,7 +130,7 @@ fun ProfileEditorScreen(
             ) {
                 Icon(Icons.Filled.PhotoCamera, contentDescription = null)
                 Spacer(Modifier.size(8.dp))
-                Text("Photo chuniye")
+                Text("Choose photo")
             }
 
             OutlinedTextField(
@@ -153,7 +153,7 @@ fun ProfileEditorScreen(
                 enabled = !state.busy,
                 isError = state.usernameError != null,
                 supportingText = {
-                    Text(state.usernameError ?: "3 se 24 letters. a-z, 0-9, _ aur . chal sakte hain")
+                    Text(state.usernameError ?: "3 to 24 letters. You can use a-z, 0-9, _ and .")
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -184,7 +184,7 @@ fun ProfileEditorScreen(
                     enabled = !state.busy,
                     modifier = Modifier.height(48.dp),
                 ) {
-                    Text(if (state.busy) "Save ho raha hai..." else "Save karein")
+                    Text(if (state.busy) "Saving..." else "Save")
                 }
             }
         }

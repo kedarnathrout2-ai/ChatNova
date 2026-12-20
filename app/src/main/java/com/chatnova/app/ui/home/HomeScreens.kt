@@ -186,7 +186,7 @@ fun HomeScreen(
                 ) {
                     Icon(Icons.Filled.Image, contentDescription = null)
                     Spacer(Modifier.width(12.dp))
-                    Text(text = "Kuch share karein, ${account.profile.fullName.substringBefore(' ')}...", style = MaterialTheme.typography.bodyLarge)
+                    Text(text = "Share something, ${account.profile.fullName.substringBefore(' ')}...", style = MaterialTheme.typography.bodyLarge)
                 }
             }
         }
@@ -218,7 +218,7 @@ fun HomeScreen(
                 Column(modifier = Modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(text = loadError.orEmpty(), textAlign = TextAlign.Center)
                     OutlinedButton(onClick = { loaded = false; tick++ }, modifier = Modifier.padding(top = 12.dp)) {
-                        Text("Dobara try karein")
+                        Text("Try again")
                     }
                 }
             }
@@ -232,12 +232,12 @@ fun HomeScreen(
                     Spacer(Modifier.height(8.dp))
                     Text(text = "Follow people to see posts", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        text = "Kisi ko follow karein ya Search se log dhundhiye. Unke posts yahan dikhenge.",
+                        text = "Follow someone or search for people. Their posts will show up here.",
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(top = 4.dp),
                     )
                     Button(onClick = onOpenSearch, modifier = Modifier.padding(top = 12.dp)) {
-                        Text("Log dhundhiye")
+                        Text("Find people")
                     }
                 }
             }
@@ -280,7 +280,7 @@ fun TagScreen(repos: Repositories, uid: String, tag: String, onBack: () -> Unit,
         item { ScreenHeader(title = "#$tag", onBack = onBack) }
         when {
             list == null -> item { CircularProgressIndicator(modifier = Modifier.padding(16.dp)) }
-            list.isEmpty() -> item { Text("Is tag par abhi koi post nahi hai.") }
+            list.isEmpty() -> item { Text("There are no posts with this tag yet.") }
             else -> items(list, key = { it.id }) { post ->
                 PostCard(repos, uid, post, profiles[post.authorUid], { onOpenPost(post.id) }, onOpenAuthor, onOpenTag)
             }
@@ -391,7 +391,7 @@ fun PostCard(
                         val r = repos.posts.setSaved(post.id, uid, want)
                         if (r is Outcome.Ok) {
                             detail = d.copy(saved = want)
-                            Toast.makeText(context, if (want) "Post save ho gaya" else "Save hata diya", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, if (want) "Post saved" else "Removed from saved", Toast.LENGTH_SHORT).show()
                         } else if (r is Outcome.Error) {
                             Toast.makeText(context, r.message, Toast.LENGTH_SHORT).show()
                         }
@@ -491,7 +491,7 @@ fun PostDetailScreen(
         if (!loaded) {
             item { CircularProgressIndicator(modifier = Modifier.padding(16.dp)) }
         } else if (current == null) {
-            item { Text("Ye post ab nahi mil raha.") }
+            item { Text("This post is no longer available.") }
         } else {
             item {
                 Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
@@ -566,7 +566,7 @@ fun PostDetailScreen(
             }
             item { Text("Comments (${current.post.commentCount})", style = MaterialTheme.typography.titleMedium) }
             if (comments.isEmpty()) {
-                item { Text("Abhi koi comment nahi hai. Pehle comment aap karein.") }
+                item { Text("No comments yet. Be the first to comment.") }
             }
             items(comments, key = { it.id }) { c ->
                 Row(verticalAlignment = Alignment.Top) {
@@ -584,7 +584,7 @@ fun PostDetailScreen(
                     OutlinedTextField(
                         value = draft,
                         onValueChange = { if (it.length <= 300) draft = it },
-                        placeholder = { Text("Comment likhein") },
+                        placeholder = { Text("Write a comment") },
                         modifier = Modifier.weight(1f),
                         maxLines = 3,
                     )
@@ -627,7 +627,7 @@ fun CreatePostScreen(repos: Repositories, uid: String, onBack: () -> Unit, onPos
                 photo = withContext(Dispatchers.IO) {
                     ImageUtils.compressForProfile(context, uri, maxSide = 1080, quality = 80)
                 }
-                if (photo == null) error = "Photo load nahi ho paya. Dobara chunein."
+                if (photo == null) error = "Could not load the photo. Choose again."
             }
         }
     }
@@ -637,12 +637,12 @@ fun CreatePostScreen(repos: Repositories, uid: String, onBack: () -> Unit, onPos
         contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { ScreenHeader(title = "Naya post", onBack = onBack) }
+        item { ScreenHeader(title = "New post", onBack = onBack) }
         item {
             OutlinedTextField(
                 value = text,
                 onValueChange = { if (it.length <= MAX_POST) text = it },
-                placeholder = { Text("Aap kya soch rahe hain?") },
+                placeholder = { Text("What's on your mind?") },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 4,
             )
@@ -654,7 +654,7 @@ fun CreatePostScreen(repos: Repositories, uid: String, onBack: () -> Unit, onPos
             }) {
                 Icon(Icons.Filled.Image, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text(if (photoUri == null) "Photo jodein" else "Photo badlein")
+                Text(if (photoUri == null) "Add photo" else "Change photo")
             }
         }
         photoUri?.let { uri ->
@@ -684,7 +684,7 @@ fun CreatePostScreen(repos: Repositories, uid: String, onBack: () -> Unit, onPos
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (busy) CircularProgressIndicator(modifier = Modifier.size(20.dp))
-                else Text("Post karein")
+                else Text("Post")
             }
         }
     }

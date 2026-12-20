@@ -23,8 +23,8 @@ fun ReelsScreen() {
         )
         EmptyState(
             icon = Icons.Filled.PlayArrow,
-            title = "Reels agle update mein aayenge",
-            body = "Abhi yeh feature ready nahi hai.",
+            title = "Reels are coming in a future update",
+            body = "This feature is not ready yet.",
             modifier = Modifier.fillMaxSize(),
         )
     }

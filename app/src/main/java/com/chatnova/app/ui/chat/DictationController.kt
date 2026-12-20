@@ -20,10 +20,10 @@ class DictationController(private val context: Context) {
 
     fun isAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
 
-    /** Starts one listening session. [onText] gets the best guess, [onFail] gets a short Hinglish line. */
+    /** Starts one listening session. [onText] gets the best guess, [onFail] gets a short English line. */
     fun start(onText: (String) -> Unit, onFail: (String) -> Unit) {
         if (!isAvailable()) {
-            onFail("Is phone par bolkar likhne ki suvidha nahi hai.")
+            onFail("Voice typing is not available on this phone.")
             return
         }
         destroy()
@@ -47,7 +47,7 @@ class DictationController(private val context: Context) {
             override fun onResults(results: Bundle?) {
                 val best = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
                 destroy()
-                if (best.isNullOrBlank()) onFail("Kuch sunai nahi diya. Dobara bolein.") else onText(best)
+                if (best.isNullOrBlank()) onFail("Did not hear anything. Speak again.") else onText(best)
             }
 
             override fun onError(error: Int) {
@@ -55,12 +55,12 @@ class DictationController(private val context: Context) {
                 onFail(
                     when (error) {
                         SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
-                            "Kuch sunai nahi diya. Dobara bolein."
+                            "Did not hear anything. Speak again."
                         SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
-                            "Mic ki permission chahiye bolkar likhne ke liye."
+                            "Microphone permission is needed for voice typing."
                         SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
-                            "Network issue hai. Offline bolkar likhne ke liye phone ki speech language download karein."
-                        else -> "Bolkar likhna abhi nahi ho paya. Dobara try karein."
+                            "There is a network problem. For offline voice typing, download the speech language on your phone."
+                        else -> "Voice typing did not work. Try again."
                     },
                 )
             }

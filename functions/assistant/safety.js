@@ -9,7 +9,7 @@
  */
 
 const REFUSAL =
-  "Sorry, main is cheez mein madad nahi kar sakta. (Sorry, I can't help with this.)";
+  "Sorry, I can't help with that.";
 
 // Sexual words and minor words. A request that has both is refused.
 const SEXUAL = /\b(sex|sexual|sexy|nude|nudes|naked|nsfw|porn|porno|erotic|explicit|undress|nangi|nanga)\b/i;

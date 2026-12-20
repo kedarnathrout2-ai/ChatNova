@@ -93,7 +93,7 @@ fun NotificationsScreen(
             onBack = onBack,
             trailing = {
                 TextButton(onClick = { showPrefs = !showPrefs }) {
-                    Text(if (showPrefs) "Band karein" else "Settings")
+                    Text(if (showPrefs) "Close" else "Settings")
                 }
             },
         )
@@ -108,14 +108,14 @@ fun NotificationsScreen(
         if (!loading && notes.isEmpty()) {
             EmptyState(
                 icon = Icons.Filled.Notifications,
-                title = "Abhi koi notification nahi",
-                body = "Likes, comments aur follow yahan dikhenge.",
+                title = "No notifications yet",
+                body = "Likes, comments and follows will show up here.",
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 items(notes, key = { it.id }) { note ->
-                    val name = profiles[note.fromUid]?.fullName ?: "Ek member"
+                    val name = profiles[note.fromUid]?.fullName ?: "A member"
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -132,7 +132,7 @@ fun NotificationsScreen(
                             Text(text = timeLabel(note.createdAtMs), style = MaterialTheme.typography.bodySmall)
                         }
                         if (!note.read) {
-                            Text(text = "Naya", style = MaterialTheme.typography.labelMedium)
+                            Text(text = "New", style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }

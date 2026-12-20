@@ -98,14 +98,14 @@ fun GroupListScreen(
                 title = { Text("Groups") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wapas")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
             )
         },
         floatingActionButton = {
             FloatingActionButton(onClick = onCreate) {
-                Icon(Icons.Filled.Add, contentDescription = "Naya group banayein")
+                Icon(Icons.Filled.Add, contentDescription = "Create a new group")
             }
         },
     ) { padding ->
@@ -113,8 +113,8 @@ fun GroupListScreen(
             state.loading -> Box(Modifier.padding(padding)) { FullScreenLoading() }
             state.items.isEmpty() -> EmptyState(
                 icon = Icons.Filled.Group,
-                title = if (state.error != null) "Groups nahi khul paaye" else "Abhi koi group nahi",
-                body = state.error ?: "Naya group banayein, ya friends ko group mein jodiye.",
+                title = if (state.error != null) "Groups could not open" else "No groups yet",
+                body = state.error ?: "Create a new group, or add friends to a group.",
                 modifier = Modifier.padding(padding),
             )
             else -> LazyColumn(modifier = Modifier.padding(padding)) {
@@ -174,10 +174,10 @@ fun CreateGroupScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Naya group") },
+                title = { Text("New group") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wapas")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
             )
@@ -203,11 +203,11 @@ fun CreateGroupScreen(
                 ) {
                     Icon(Icons.Filled.Image, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text(if (state.picture == null) "Group photo chunein" else "Photo badlein")
+                    Text(if (state.picture == null) "Choose group photo" else "Change photo")
                 }
                 if (state.picture != null) {
                     TextButton(onClick = vm::clearPicture, enabled = !state.busy) {
-                        Text("Hata dein")
+                        Text("Remove")
                     }
                 }
             }
@@ -215,14 +215,14 @@ fun CreateGroupScreen(
             OutlinedTextField(
                 value = state.name,
                 onValueChange = vm::onNameChange,
-                label = { Text("Group ka naam") },
+                label = { Text("Group name") },
                 singleLine = true,
                 enabled = !state.busy,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Naam ${GroupRules.NAME_MAX} akshar tak. Group banane ke baad aap hi admin honge.",
+                text = "Name can be up to ${GroupRules.NAME_MAX} characters. You will be the admin after you create the group.",
                 style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Start,
             )
@@ -232,7 +232,7 @@ fun CreateGroupScreen(
                 Text(state.notice ?: "", style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(8.dp))
                 Button(onClick = { state.createdGroupId?.let(onCreated) }) {
-                    Text("Group kholiye")
+                    Text("Open group")
                 }
             }
             Spacer(Modifier.height(20.dp))
@@ -241,7 +241,7 @@ fun CreateGroupScreen(
                 enabled = !state.busy && state.notice == null,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(if (state.busy) "Ban raha hai..." else "Group banayein")
+                Text(if (state.busy) "Creating..." else "Create group")
             }
         }
     }
@@ -278,12 +278,12 @@ fun GroupChatScreen(
                 title = { Text(state.groupName.ifBlank { "Group" }) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wapas")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
                 actions = {
                     IconButton(onClick = onOpenInfo) {
-                        Icon(Icons.Filled.Info, contentDescription = "Group ki jaankari")
+                        Icon(Icons.Filled.Info, contentDescription = "Group info")
                     }
                 },
             )
@@ -293,14 +293,14 @@ fun GroupChatScreen(
             state.loading -> Box(Modifier.padding(padding)) { FullScreenLoading() }
             !state.exists -> EmptyState(
                 icon = Icons.Filled.Group,
-                title = "Group available nahi hai",
-                body = "Ye group ab nahi hai.",
+                title = "Group not available",
+                body = "This group no longer exists.",
                 modifier = Modifier.padding(padding),
             )
             state.removed -> EmptyState(
                 icon = Icons.Filled.Group,
-                title = "Aap ab is group mein nahi hain",
-                body = "Purane messages ab nahi dikhenge.",
+                title = "You are no longer in this group",
+                body = "Old messages will no longer show.",
                 modifier = Modifier.padding(padding),
             )
             else -> Column(
@@ -335,11 +335,11 @@ fun GroupChatScreen(
                 ) {
                     Box {
                         IconButton(onClick = { showAttach = true }) {
-                            Icon(Icons.Filled.AttachFile, contentDescription = "File bhejein")
+                            Icon(Icons.Filled.AttachFile, contentDescription = "Send file")
                         }
                         DropdownMenu(expanded = showAttach, onDismissRequest = { showAttach = false }) {
                             DropdownMenuItem(
-                                text = { Text("Photo ya video") },
+                                text = { Text("Photo or video") },
                                 onClick = {
                                     showAttach = false
                                     photoPicker.launch(
@@ -359,7 +359,7 @@ fun GroupChatScreen(
                     OutlinedTextField(
                         value = state.input,
                         onValueChange = vm::onInputChange,
-                        placeholder = { Text("Message likhein") },
+                        placeholder = { Text("Write a message") },
                         shape = RoundedCornerShape(24.dp),
                         maxLines = 4,
                         modifier = Modifier.weight(1f),
@@ -368,7 +368,7 @@ fun GroupChatScreen(
                         onClick = vm::send,
                         enabled = state.input.isNotBlank() && !state.sending,
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Bhejein")
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send")
                     }
                 }
             }
@@ -455,10 +455,10 @@ fun GroupInfoScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Group ki jaankari") },
+                title = { Text("Group info") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wapas")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
             )
@@ -471,8 +471,8 @@ fun GroupInfoScreen(
         if (!state.exists || state.removed || group == null) {
             EmptyState(
                 icon = Icons.Filled.Group,
-                title = "Group available nahi hai",
-                body = "Ye group ab aapke liye nahi khulta.",
+                title = "Group not available",
+                body = "This group can no longer be opened for you.",
                 modifier = Modifier.padding(padding),
             )
             return@Scaffold
@@ -506,7 +506,7 @@ fun GroupInfoScreen(
                             OutlinedButton(onClick = { showRename = true }, enabled = !state.busy) {
                                 Icon(Icons.Filled.Edit, contentDescription = null)
                                 Spacer(Modifier.width(6.dp))
-                                Text("Naam badlein")
+                                Text("Change name")
                             }
                             Spacer(Modifier.width(8.dp))
                             OutlinedButton(
@@ -515,7 +515,7 @@ fun GroupInfoScreen(
                             ) {
                                 Icon(Icons.Filled.Image, contentDescription = null)
                                 Spacer(Modifier.width(6.dp))
-                                Text("Photo badlein")
+                                Text("Change photo")
                             }
                         }
                     }
@@ -528,12 +528,12 @@ fun GroupInfoScreen(
 
             if (isAdmin) {
                 item {
-                    Text("Friends ko add karein", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("Add friends", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 }
                 if (candidates.isEmpty()) {
                     item {
                         Text(
-                            "Jo friends abhi group mein nahi hain, woh yahan dikhenge.",
+                            "Friends who are not in the group yet will show up here.",
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
@@ -554,7 +554,7 @@ fun GroupInfoScreen(
                             onClick = vm::addSelected,
                             enabled = state.selected.isNotEmpty() && !state.busy,
                         ) {
-                            Text("Chune hue friends add karein")
+                            Text("Add selected friends")
                         }
                     }
                 }
@@ -570,7 +570,7 @@ fun GroupInfoScreen(
             items(state.members, key = { "m_${it.uid}" }) { member ->
                 MemberRow(
                     member = member,
-                    name = if (member.uid == myUid) "Aap" else state.names[member.uid] ?: "Member",
+                    name = if (member.uid == myUid) "You" else state.names[member.uid] ?: "Member",
                     isMe = member.uid == myUid,
                     canManage = GroupRules.canRemoveMember(state.myRole, myUid, member.uid) ||
                         GroupRules.canPromote(state.myRole, myUid, member.uid, member.role) ||
@@ -600,7 +600,7 @@ fun GroupInfoScreen(
                 }
                 if (!leaveAllowed) {
                     Text(
-                        "Group chhodne se pehle kisi aur ko admin banaiye.",
+                        "Make someone else an admin before leaving the group.",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -611,7 +611,7 @@ fun GroupInfoScreen(
                         enabled = !state.busy,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("Group delete karein")
+                        Text("Delete group")
                     }
                 }
             }
@@ -623,7 +623,7 @@ fun GroupInfoScreen(
         val problem = GroupRules.validateName(newName)
         AlertDialog(
             onDismissRequest = { showRename = false },
-            title = { Text("Group ka naam") },
+            title = { Text("Group name") },
             text = {
                 Column {
                     OutlinedTextField(
@@ -644,10 +644,10 @@ fun GroupInfoScreen(
                         }
                     },
                     enabled = problem == null,
-                ) { Text("Save karein") }
+                ) { Text("Save") }
             },
             dismissButton = {
-                TextButton(onClick = { showRename = false }) { Text("Rehne dein") }
+                TextButton(onClick = { showRename = false }) { Text("Cancel") }
             },
         )
     }
@@ -656,12 +656,12 @@ fun GroupInfoScreen(
         AlertDialog(
             onDismissRequest = { showLeave = false },
             title = { Text("Group chhodein?") },
-            text = { Text("Aap is group ke messages ab nahi dekh paayenge.") },
+            text = { Text("You will no longer be able to see this group's messages.") },
             confirmButton = {
                 TextButton(onClick = { showLeave = false; vm.leave() }) { Text("Haan, chhodein") }
             },
             dismissButton = {
-                TextButton(onClick = { showLeave = false }) { Text("Nahi") }
+                TextButton(onClick = { showLeave = false }) { Text("No") }
             },
         )
     }
@@ -669,13 +669,13 @@ fun GroupInfoScreen(
     if (showDelete) {
         AlertDialog(
             onDismissRequest = { showDelete = false },
-            title = { Text("Group delete karein?") },
-            text = { Text("Group sabke liye band ho jayega. Ye wapas nahi hoga.") },
+            title = { Text("Delete group?") },
+            text = { Text("The group will close for everyone. This cannot be undone.") },
             confirmButton = {
-                TextButton(onClick = { showDelete = false; vm.deleteGroup() }) { Text("Haan, delete karein") }
+                TextButton(onClick = { showDelete = false; vm.deleteGroup() }) { Text("Yes, delete") }
             },
             dismissButton = {
-                TextButton(onClick = { showDelete = false }) { Text("Nahi") }
+                TextButton(onClick = { showDelete = false }) { Text("No") }
             },
         )
     }
@@ -719,13 +719,13 @@ private fun MemberRow(
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = onMenuClose) {
                     if (canPromote) {
-                        DropdownMenuItem(text = { Text("Admin banaiye") }, onClick = onPromote)
+                        DropdownMenuItem(text = { Text("Make admin") }, onClick = onPromote)
                     }
                     if (canDemote) {
-                        DropdownMenuItem(text = { Text("Admin se hatayein") }, onClick = onDemote)
+                        DropdownMenuItem(text = { Text("Remove as admin") }, onClick = onDemote)
                     }
                     if (canRemove) {
-                        DropdownMenuItem(text = { Text("Group se hatayein") }, onClick = onRemove)
+                        DropdownMenuItem(text = { Text("Remove from group") }, onClick = onRemove)
                     }
                 }
             }

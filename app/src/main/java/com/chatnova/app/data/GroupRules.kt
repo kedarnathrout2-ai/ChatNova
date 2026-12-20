@@ -26,8 +26,8 @@ object GroupRules {
     fun validateName(name: String): String? {
         val trimmed = name.trim()
         return when {
-            trimmed.isEmpty() -> "Group ka naam likhiye."
-            trimmed.length > NAME_MAX -> "Group ka naam $NAME_MAX akshar tak ho sakta hai."
+            trimmed.isEmpty() -> "Enter a group name."
+            trimmed.length > NAME_MAX -> "The group name can be up to $NAME_MAX characters."
             else -> null
         }
     }

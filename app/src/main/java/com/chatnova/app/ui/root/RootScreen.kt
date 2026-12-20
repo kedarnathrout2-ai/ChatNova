@@ -83,13 +83,13 @@ private fun LoadFailedScreen(message: String, onRetry: () -> Unit) {
     ) {
         ChatNovaLogo(logoSize = 72.dp)
         Text(
-            text = "Aapka account load nahi ho paya",
+            text = "Your account could not be loaded",
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(top = 16.dp),
         )
         ErrorLine(text = message, modifier = Modifier.padding(top = 8.dp))
         Button(onClick = onRetry, modifier = Modifier.padding(top = 24.dp)) {
-            Text("Dobara try karein")
+            Text("Try again")
         }
     }
 }

@@ -132,7 +132,7 @@ fun StoriesScreen(
                     ) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(12.dp))
-                        Text(text = "Story post ho rahi hai... ${state.postProgress}%")
+                        Text(text = "Posting story... ${state.postProgress}%")
                     }
                 }
             }
@@ -156,7 +156,7 @@ fun StoriesScreen(
             if (state.rows.isNotEmpty()) {
                 item(key = "label") {
                     Text(
-                        text = "Friends aur sabhi ki stories",
+                        text = "Stories from friends and everyone",
                         style = MaterialTheme.typography.titleSmall,
                         modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
                     )
@@ -179,7 +179,7 @@ fun StoriesScreen(
             if (!state.loading && state.mine.isEmpty() && state.rows.isEmpty()) {
                 item(key = "empty") {
                     Text(
-                        text = "Abhi koi story nahi. Apni story daalne ke liye + dabaiye.",
+                        text = "No stories yet. Tap + to add your story.",
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(16.dp),
                     )
@@ -228,7 +228,7 @@ private fun MyStatusRow(
             ) {
                 Icon(
                     imageVector = Icons.Filled.Add,
-                    contentDescription = "Story jodiye",
+                    contentDescription = "Add story",
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(14.dp),
                 )
@@ -240,7 +240,7 @@ private fun MyStatusRow(
             val latest = mine.maxOfOrNull { it.createdAtMs }
             Text(
                 text = if (latest == null) {
-                    "Story daalne ke liye dabaiye"
+                    "Tap to add a story"
                 } else {
                     "${mine.size} story, ${storyAgeLabel(latest, System.currentTimeMillis())}"
                 },
@@ -270,7 +270,7 @@ private fun StoryRowItem(row: StoryRow, onClick: () -> Unit) {
             )
             Text(
                 text = "${storyAgeLabel(row.latestMs, System.currentTimeMillis())}, " +
-                    if (row.isFriend) "friend" else "sabhi users",
+                    if (row.isFriend) "friends only" else "everyone",
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -320,7 +320,7 @@ private fun ComposerDialog(
         val kind: MediaKind = MediaLimits.kindFor(info.mime)
             ?.takeIf { it == MediaKind.IMAGE || it == MediaKind.VIDEO }
             ?: run {
-                problem = "Story ke liye sirf photo ya video chunein."
+                problem = "Choose a photo or video for your story."
                 return@rememberLauncherForActivityResult
             }
         val sizeProblem = MediaLimits.checkSize(kind, info.sizeBytes)
@@ -367,16 +367,16 @@ private fun ComposerDialog(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onClose, enabled = !state.posting) {
-                        Icon(Icons.Filled.Close, contentDescription = "Band karein")
+                        Icon(Icons.Filled.Close, contentDescription = "Close")
                     }
-                    Text(text = "Nayi story", style = MaterialTheme.typography.headlineSmall)
+                    Text(text = "New story", style = MaterialTheme.typography.headlineSmall)
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = !textMode,
                         onClick = { textMode = false },
-                        label = { Text("Photo ya video") },
+                        label = { Text("Photo or video") },
                     )
                     FilterChip(
                         selected = textMode,
@@ -390,7 +390,7 @@ private fun ComposerDialog(
                     OutlinedTextField(
                         value = body,
                         onValueChange = { if (it.length <= StoryRules.MAX_TEXT) body = it },
-                        label = { Text("Kuch likhiye") },
+                        label = { Text("Write something") },
                         minLines = 2,
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !state.posting,
@@ -406,7 +406,7 @@ private fun ComposerDialog(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = body.ifBlank { "Aapka text yahan dikhega" },
+                            text = body.ifBlank { "Your text will show here" },
                             color = Color.White,
                             style = MaterialTheme.typography.headlineSmall,
                             textAlign = TextAlign.Center,
@@ -436,7 +436,7 @@ private fun ComposerDialog(
                         },
                         enabled = !state.posting,
                     ) {
-                        Text(if (pickedUri == null) "Photo ya video chunein" else "Doosri file chunein")
+                        Text(if (pickedUri == null) "Choose a photo or video" else "Choose another file")
                     }
                     Spacer(Modifier.height(12.dp))
                     pickedUri?.let { uri ->
@@ -451,13 +451,13 @@ private fun ComposerDialog(
                                     .clip(RoundedCornerShape(16.dp)),
                             )
                         } else {
-                            Text("Video chuni gayi: ${pickedInfo?.name.orEmpty()}")
+                            Text("Video chosen: ${pickedInfo?.name.orEmpty()}")
                         }
                         Spacer(Modifier.height(8.dp))
                         OutlinedTextField(
                             value = caption,
                             onValueChange = { if (it.length <= 200) caption = it },
-                            label = { Text("Caption (zaroori nahi)") },
+                            label = { Text("Caption (optional)") },
                             modifier = Modifier.fillMaxWidth(),
                             enabled = !state.posting,
                         )
@@ -476,7 +476,7 @@ private fun ComposerDialog(
                     FilterChip(
                         selected = visibility == StoryRules.Visibility.EVERYONE,
                         onClick = { visibility = StoryRules.Visibility.EVERYONE },
-                        label = { Text("Sabhi users") },
+                        label = { Text("All users") },
                     )
                 }
 
@@ -487,7 +487,7 @@ private fun ComposerDialog(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(8.dp))
-                        Text("Post ho rahi hai... ${state.postProgress}%")
+                        Text("Posting... ${state.postProgress}%")
                     }
                     Spacer(Modifier.height(8.dp))
                 }
@@ -501,7 +501,7 @@ private fun ComposerDialog(
                     enabled = canPost,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Story post karein")
+                    Text("Post story")
                 }
             }
         }
@@ -646,11 +646,11 @@ private fun StoryViewer(
                     }
                     if (viewing.mine) {
                         IconButton(onClick = { confirmDelete = true }) {
-                            Icon(Icons.Filled.Delete, contentDescription = "Story hatayein", tint = Color.White)
+                            Icon(Icons.Filled.Delete, contentDescription = "Delete story", tint = Color.White)
                         }
                     }
                     IconButton(onClick = onClose) {
-                        Icon(Icons.Filled.Close, contentDescription = "Band karein", tint = Color.White)
+                        Icon(Icons.Filled.Close, contentDescription = "Close", tint = Color.White)
                     }
                 }
             }
@@ -671,7 +671,7 @@ private fun StoryViewer(
                 }
                 if (viewing.mine) {
                     TextButton(onClick = { showViewers = !showViewers }) {
-                        Text("Dekhne wale: ${state.viewers.size}", color = Color.White)
+                        Text("Viewers: ${state.viewers.size}", color = Color.White)
                     }
                     if (showViewers) {
                         Surface(
@@ -687,7 +687,7 @@ private fun StoryViewer(
                                     .padding(12.dp),
                             ) {
                                 if (state.viewers.isEmpty()) {
-                                    Text("Abhi koi nahi dekha.", color = Color.White)
+                                    Text("No one has viewed it yet.", color = Color.White)
                                 }
                                 state.viewers.forEach { p ->
                                     Text(
@@ -709,7 +709,7 @@ private fun StoryViewer(
                             Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                                 if (replyText.isEmpty()) {
                                     Text(
-                                        text = "Reply likhiye",
+                                        text = "Write a reply",
                                         color = Color.White.copy(alpha = 0.7f),
                                         style = MaterialTheme.typography.bodyLarge,
                                     )
@@ -731,14 +731,14 @@ private fun StoryViewer(
                                 vm.reply(current, replyText) { problem ->
                                     if (problem == null) {
                                         replyText = ""
-                                        replyNote = "Reply bhej di gayi."
+                                        replyNote = "Reply sent."
                                     } else {
                                         replyNote = problem
                                     }
                                 }
                             },
                         ) {
-                            Icon(Icons.Filled.Send, contentDescription = "Bhejiye", tint = Color.White)
+                            Icon(Icons.Filled.Send, contentDescription = "Send", tint = Color.White)
                         }
                     }
                     replyNote?.let { Text(text = it, color = Color.White, style = MaterialTheme.typography.bodySmall) }
@@ -750,16 +750,16 @@ private fun StoryViewer(
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Story hatayein?") },
-            text = { Text("Ye story sabhi ke liye hat jayegi.") },
+            title = { Text("Delete story?") },
+            text = { Text("This story will be removed for everyone.") },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
                     vm.deleteMine(current) { ok -> if (ok) onClose() }
-                }) { Text("Hatayein") }
+                }) { Text("Remove") }
             },
             dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) { Text("Rehne dein") }
+                TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
             },
         )
     }
@@ -828,7 +828,7 @@ private fun storyColor(hex: String?): Color {
 }
 
 private fun pickProblemText(problem: MediaProblem): String = when (problem) {
-    MediaProblem.TOO_LARGE -> "Ye file bahut badi hai. Video 50 MB tak, photo 10 MB tak."
-    MediaProblem.UNKNOWN_SIZE, MediaProblem.EMPTY -> "Ye file nahi khul rahi. Dusri file chunein."
-    MediaProblem.UNSUPPORTED_TYPE -> "Story ke liye sirf photo ya video chunein."
+    MediaProblem.TOO_LARGE -> "This file is too large. Videos up to 50 MB, photos up to 10 MB."
+    MediaProblem.UNKNOWN_SIZE, MediaProblem.EMPTY -> "This file cannot be opened. Choose another file."
+    MediaProblem.UNSUPPORTED_TYPE -> "Choose a photo or video for your story."
 }

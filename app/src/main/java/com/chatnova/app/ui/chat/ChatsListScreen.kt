@@ -157,8 +157,8 @@ fun ChatsListScreen(
             state.loading -> FullScreenLoading()
             state.items.isEmpty() -> EmptyState(
                 icon = Icons.Filled.Chat,
-                title = "Koi chat nahi",
-                body = "Search se kisi user ko dhundhiye, uska profile kholiye aur message bhejiye.",
+                title = "No chats yet",
+                body = "Search for a user, open their profile and send a message.",
                 modifier = Modifier.fillMaxSize(),
             )
             else -> LazyColumn(modifier = Modifier.fillMaxSize()) {

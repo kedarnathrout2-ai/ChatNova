@@ -111,7 +111,7 @@ fun FunZoneHubScreen(
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
-                        text = "Streak: $streak din  |  Khele: ${stats.gamesPlayed}  |  Sahi jawab: ${stats.totalCorrect}",
+                        text = "Streak: $streak days  |  Played: ${stats.gamesPlayed}  |  Correct answers: ${stats.totalCorrect}",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -124,7 +124,7 @@ fun FunZoneHubScreen(
             item { ErrorLine(error) }
         }
         item {
-            Text(text = "Khelein", style = MaterialTheme.typography.titleMedium)
+            Text(text = "Play", style = MaterialTheme.typography.titleMedium)
         }
         items(FunGame.values().toList()) { game ->
             val done = game.scored && game.id in played
@@ -133,15 +133,15 @@ fun FunZoneHubScreen(
                     Text(text = game.title, style = MaterialTheme.typography.titleSmall)
                     Text(
                         text = if (game.scored) {
-                            "Aaj ke ${QuestionBank.ROUND_SIZE} sawal. Ek din mein ek baar score hota hai."
+                            "Today's ${QuestionBank.ROUND_SIZE} questions. You can score once a day."
                         } else {
-                            "Bina score wala. Jitni baar chahein khelein."
+                            "No score. Play as many times as you like."
                         },
                         style = MaterialTheme.typography.bodySmall,
                     )
                     if (done) {
                         Text(
-                            text = "Aaj ka round ho chuka hai. Kal phir aayiye.",
+                            text = "Today's round is over. Come back tomorrow.",
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.padding(top = 4.dp),
                         )
@@ -151,18 +151,18 @@ fun FunZoneHubScreen(
                         enabled = !done,
                         modifier = Modifier.padding(top = 8.dp),
                     ) {
-                        Text(if (done) "Ho gaya" else "Khelein")
+                        Text(if (done) "Done" else "Play")
                     }
                 }
             }
         }
         item {
-            Text(text = "Is hafte ka leaderboard", style = MaterialTheme.typography.titleMedium)
+            Text(text = "This week's leaderboard", style = MaterialTheme.typography.titleMedium)
         }
         if (!loading && board.isEmpty()) {
             item {
                 Text(
-                    text = "Is hafte abhi koi score nahi. Pehle khel aap shuru karein.",
+                    text = "No scores this week yet. Play first to start.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -190,7 +190,7 @@ fun FunZoneHubScreen(
                     Text(text = badge.title, style = MaterialTheme.typography.titleSmall)
                     Text(text = badge.description, style = MaterialTheme.typography.bodySmall)
                     Text(
-                        text = if (badge.id in earned) "Mil gaya" else "Abhi nahi mila",
+                        text = if (badge.id in earned) "Earned" else "Not earned yet",
                         style = MaterialTheme.typography.labelMedium,
                     )
                 }
@@ -201,7 +201,7 @@ fun FunZoneHubScreen(
                 onClick = { shareInvite(context) },
                 modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
             ) {
-                Text("Dost ko invite karein")
+                Text("Invite a friend")
             }
         }
     }
@@ -210,9 +210,9 @@ fun FunZoneHubScreen(
 private fun shareInvite(context: Context) {
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, "Main ChatNova ke Fun Zone mein khel raha/rahi hoon. Tum bhi aao aur score dekho!")
+        putExtra(Intent.EXTRA_TEXT, "I'm playing Fun Zone in ChatNova. Come join and see my score!")
     }
-    context.startActivity(Intent.createChooser(intent, "Invite bhejein"))
+    context.startActivity(Intent.createChooser(intent, "Send invite"))
 }
 
 /** One game. Scored games play today's five questions once a day; This or That is unscored. */
@@ -258,7 +258,7 @@ fun GameScreen(
             val result = repos.funZone.recordRound(uid, game.id, correct, questions.size)
             submitting = false
             when (result) {
-                is RoundResult.Saved -> { resultText = "Aapke $correct/${questions.size} sahi jawab. +${result.points} points!" }
+                is RoundResult.Saved -> { resultText = "You got $correct/${questions.size} right. +${result.points} points!" }
                 RoundResult.AlreadyPlayed -> { alreadyPlayed = true }
                 is RoundResult.Failed -> { error = result.message }
             }
@@ -276,7 +276,7 @@ fun GameScreen(
         ) {
             if (!game.scored) {
                 Text(
-                    text = "Aap kya chunenge? Bina score wala game hai.",
+                    text = "What will you pick? This game has no score.",
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(top = 8.dp),
                 )
@@ -295,7 +295,7 @@ fun GameScreen(
                 CircularProgressIndicator(modifier = Modifier.padding(top = 16.dp))
             } else if (alreadyPlayed && resultText == null) {
                 Text(
-                    text = "Aaj ka round ho chuka hai. Kal naye sawal milenge.",
+                    text = "Today's round is over. New questions come tomorrow.",
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.padding(top = 8.dp),
                 )
@@ -308,7 +308,7 @@ fun GameScreen(
                 questions.forEachIndexed { i, q ->
                     Text(text = "${i + 1}. ${q.prompt}", style = MaterialTheme.typography.bodyMedium)
                     Text(
-                        text = "Sahi jawab: ${q.options[q.answer]}",
+                        text = "Correct answer: ${q.options[q.answer]}",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -333,7 +333,7 @@ fun GameScreen(
                     enabled = !submitting && answers.none { it < 0 },
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 ) {
-                    Text(if (submitting) "Score save ho raha hai" else "Score bhejein")
+                    Text(if (submitting) "Saving score" else "Send score")
                 }
             }
             Spacer(Modifier.height(24.dp))

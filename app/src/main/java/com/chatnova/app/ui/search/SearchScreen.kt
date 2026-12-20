@@ -75,7 +75,7 @@ fun SearchScreen(
                 title = { Text("Search") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wapas")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
             )
@@ -90,7 +90,7 @@ fun SearchScreen(
             OutlinedTextField(
                 value = state.query,
                 onValueChange = vm::onQueryChange,
-                label = { Text("Username se dhundhiye") },
+                label = { Text("Search by username") },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Search),
@@ -102,8 +102,8 @@ fun SearchScreen(
             when {
                 typed.length < 2 && state.history.isEmpty() -> EmptyState(
                     icon = Icons.Filled.Search,
-                    title = "Kisi ko dhundhiye",
-                    body = "Kam se kam 2 letters likhein. Abhi search sirf username se hota hai.",
+                    title = "Find someone",
+                    body = "Type at least 2 letters. For now, search works by username only.",
                     modifier = Modifier.weight(1f),
                 )
                 typed.length < 2 -> HistoryList(
@@ -116,12 +116,12 @@ fun SearchScreen(
                     ErrorLine(text = state.error, modifier = Modifier.padding(top = 12.dp))
                     when {
                         state.searching -> Text(
-                            text = "Dhoondh rahe hain...",
+                            text = "Searching...",
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(top = 16.dp),
                         )
                         state.searchedFor != null && state.results.isEmpty() && state.error == null -> Text(
-                            text = "Ye username se koi user nahi mila",
+                            text = "No user found with this username.",
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(top = 16.dp),
                         )
@@ -173,7 +173,7 @@ private fun ColumnScope.HistoryList(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("Pichli searches", style = MaterialTheme.typography.titleMedium)
-        TextButton(onClick = onClear) { Text("Sab hatayein") }
+        TextButton(onClick = onClear) { Text("Clear all") }
     }
     LazyColumn(modifier = Modifier.weight(1f)) {
         items(history) { term ->
@@ -192,7 +192,7 @@ private fun ColumnScope.HistoryList(
                         .padding(vertical = 8.dp),
                 )
                 IconButton(onClick = { onRemove(term) }) {
-                    Icon(Icons.Filled.Close, contentDescription = "Hatayein")
+                    Icon(Icons.Filled.Close, contentDescription = "Clear")
                 }
             }
         }

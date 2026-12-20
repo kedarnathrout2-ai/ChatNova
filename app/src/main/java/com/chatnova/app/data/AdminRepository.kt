@@ -159,7 +159,7 @@ class AdminRepository(
 
     /** Moves a report to resolved or dismissed. Rules allow only these three fields to change. */
     suspend fun setReportStatus(adminUid: String, reportId: String, status: String) {
-        require(status == STATUS_RESOLVED || status == STATUS_DISMISSED) { "Ye status allowed nahi hai." }
+        require(status == STATUS_RESOLVED || status == STATUS_DISMISSED) { "This status is not allowed." }
         reports.document(reportId).update(
             mapOf(
                 "status" to status,

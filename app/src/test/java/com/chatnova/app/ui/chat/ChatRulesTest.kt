@@ -51,7 +51,7 @@ class ChatRulesTest {
 
     @Test
     fun scheduleRejectsBlankText() {
-        assertEquals("Message khali hai. Kuch likhein.", ScheduleRules.validate("  ", now + 10 * minute, now, 4000))
+        assertEquals("The message is empty. Type something.", ScheduleRules.validate("  ", now + 10 * minute, now, 4000))
     }
 
     @Test

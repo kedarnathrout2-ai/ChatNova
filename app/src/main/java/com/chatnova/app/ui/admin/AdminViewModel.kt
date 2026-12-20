@@ -104,7 +104,7 @@ class AdminViewModel(
     fun setAccountSuspended(targetUid: String, suspended: Boolean) {
         if (_state.value.busyKey != null) return
         if (targetUid == myUid) {
-            _state.update { it.copy(actionError = "Aap apna account suspend nahi kar sakte.") }
+            _state.update { it.copy(actionError = "You cannot suspend your own account.") }
             return
         }
         viewModelScope.launch {
@@ -115,7 +115,7 @@ class AdminViewModel(
                         s.copy(
                             busyKey = null,
                             users = s.users.map { u -> if (u.uid == targetUid) u.copy(suspended = suspended) else u },
-                            notice = if (suspended) "Account band kar diya gaya." else "Account wapas chalu kar diya gaya.",
+                            notice = if (suspended) "Account suspended." else "Account reactivated.",
                         )
                     }
                 },
@@ -135,7 +135,7 @@ class AdminViewModel(
                         s.copy(
                             busyKey = null,
                             reports = s.reports.filterNot { it.id == report.id },
-                            notice = if (status == AdminRepository.STATUS_RESOLVED) "Report resolve ho gaya." else "Report dismiss ho gaya.",
+                            notice = if (status == AdminRepository.STATUS_RESOLVED) "Report resolved." else "Report dismissed.",
                         )
                     }
                 },
@@ -174,7 +174,7 @@ class AdminViewModel(
                         s.copy(
                             busyKey = null,
                             stories = s.stories + (ownerUid to updated),
-                            notice = "Story hata diya gaya.",
+                            notice = "Story removed.",
                         )
                     }
                 },

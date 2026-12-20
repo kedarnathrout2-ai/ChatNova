@@ -77,7 +77,7 @@ fun AdminScreen(
                 title = { Text("Admin panel") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wapas")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
             )
@@ -137,7 +137,7 @@ private fun HealthPane(state: AdminState, onRefresh: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = onRefresh, enabled = !state.healthLoading) {
-                Text("Dobara load karein")
+                Text("Load again")
             }
             if (state.healthLoading) {
                 Spacer(Modifier.width(12.dp))
@@ -148,16 +148,16 @@ private fun HealthPane(state: AdminState, onRefresh: () -> Unit) {
         val h = state.health
         if (h == null) {
             if (!state.healthLoading && state.healthError == null) {
-                Text("Abhi numbers nahi aaye.", style = MaterialTheme.typography.bodyMedium)
+                Text("No numbers yet.", style = MaterialTheme.typography.bodyMedium)
             }
         } else {
             Text(
-                text = "Ye numbers abhi ke database se aaye hain. Akhri baar: ${TimeFormat.listTime(h.takenAtMs)}",
+                text = "These numbers are from the current database. Last updated: ${TimeFormat.listTime(h.takenAtMs)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             StatCard("Total users", h.totalUsers)
-            StatCard("Naye users (last 24 ghante)", h.newUsersLast24h)
+            StatCard("New users (last 24 hours)", h.newUsersLast24h)
             StatCard("Open reports", h.openReports)
             StatCard("Suspended accounts", h.suspendedAccounts)
             StatCard("Active stories", h.activeStories)
@@ -193,7 +193,7 @@ private fun UsersPane(
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = onRefresh, enabled = !state.usersLoading) {
-                Text("Dobara load karein")
+                Text("Load again")
             }
         }
         ErrorLine(text = state.usersError, modifier = Modifier.padding(vertical = 8.dp))
@@ -201,8 +201,8 @@ private fun UsersPane(
             state.usersLoading && state.users.isEmpty() -> FullScreenLoading()
             state.users.isEmpty() && state.usersError == null -> EmptyState(
                 icon = Icons.Filled.Info,
-                title = "Koi user nahi mila",
-                body = "Database mein abhi koi profile nahi hai.",
+                title = "No users found",
+                body = "There are no profiles in the database yet.",
                 modifier = Modifier.fillMaxSize(),
             )
             else -> LazyColumn(
@@ -294,7 +294,7 @@ private fun ReportsPane(
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = onRefresh, enabled = !state.reportsLoading) {
-                Text("Dobara load karein")
+                Text("Load again")
             }
         }
         ErrorLine(text = state.reportsError, modifier = Modifier.padding(vertical = 8.dp))
@@ -302,8 +302,8 @@ private fun ReportsPane(
             state.reportsLoading && state.reports.isEmpty() -> FullScreenLoading()
             state.reports.isEmpty() && state.reportsError == null -> EmptyState(
                 icon = Icons.Filled.Info,
-                title = "Koi open report nahi",
-                body = "Jab koi report aayega, yahan dikhega.",
+                title = "No open reports",
+                body = "New reports will show up here.",
                 modifier = Modifier.fillMaxSize(),
             )
             else -> LazyColumn(
@@ -359,7 +359,7 @@ private fun ReportCard(
                 TextButton(
                     onClick = { onLoadStories(report.reportedUid) },
                     enabled = enabled,
-                ) { Text("Stories dekho") }
+                ) { Text("View stories") }
                 TextButton(
                     onClick = { onSetStatus(report, AdminRepository.STATUS_DISMISSED) },
                     enabled = enabled,
@@ -373,13 +373,13 @@ private fun ReportCard(
                 onClick = { onSuspend(report.reportedUid) },
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Is user ka account suspend karein") }
+            ) { Text("Suspend this user's account") }
 
             stories?.let { list ->
                 Spacer(Modifier.height(8.dp))
                 if (list.isEmpty()) {
                     Text(
-                        text = "Is user ki koi active story nahi hai.",
+                        text = "This user has no active story.",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -404,7 +404,7 @@ private fun ReportCard(
                         }
                         if (story.removed) {
                             Text(
-                                text = "Hata diya gaya",
+                                text = "Removed",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.error,
                             )

@@ -105,7 +105,7 @@ fun ProfileScreen(
             ) {
                 Icon(Icons.Filled.Edit, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("Profile edit karein")
+                Text("Edit profile")
             }
             Row(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onOpenFriends) { Text("Friends") }

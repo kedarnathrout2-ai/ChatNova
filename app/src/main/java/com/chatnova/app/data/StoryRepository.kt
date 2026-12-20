@@ -149,7 +149,7 @@ class StoryRepository(
             is StoryDraft.Media -> {
                 val mediaKind = MediaLimits.kindFor(draft.mime)
                 if (mediaKind != MediaKind.IMAGE && mediaKind != MediaKind.VIDEO) {
-                    throw IllegalArgumentException("Story ke liye sirf photo ya video chunein.")
+                    throw IllegalArgumentException("Choose a photo or video for your story.")
                 }
                 kind = draft.kind
                 val path = "story_media/$myUid/$storyId/${MediaLimits.safeFileName(draft.name)}"

@@ -11,10 +11,10 @@ class GroupRulesTest {
 
     @Test
     fun nameMustBeNonEmptyAndShort() {
-        assertEquals("Group ka naam likhiye.", GroupRules.validateName("  "))
+        assertEquals("Enter a group name.", GroupRules.validateName("  "))
         assertNull(GroupRules.validateName(" Family "))
         assertEquals(
-            "Group ka naam ${GroupRules.NAME_MAX} akshar tak ho sakta hai.",
+            "The group name can be up to ${GroupRules.NAME_MAX} characters.",
             GroupRules.validateName("a".repeat(GroupRules.NAME_MAX + 1)),
         )
     }

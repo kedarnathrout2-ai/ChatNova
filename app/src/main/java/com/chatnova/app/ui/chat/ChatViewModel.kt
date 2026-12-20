@@ -101,7 +101,7 @@ data class ChatUiState(
     val uploads: List<UploadItem> = emptyList(),
     val recording: Boolean = false,
     val error: String? = null,
-    /** A short confirmation such as "Forward ho gaya." Cleared on the next action. */
+    /** A short confirmation such as "Forwarded." Cleared on the next action. */
     val notice: String? = null,
     /** A location read from the phone, waiting for the user to tap Send. Nothing is sent before that. */
     val pendingLocation: LatLng? = null,
@@ -290,7 +290,7 @@ class ChatViewModel(
         if (text.isEmpty() || _state.value.sending) return
         if (!canSend()) return
         if (text.length > MAX_LENGTH) {
-            _state.update { it.copy(error = "Message bahut lamba hai. $MAX_LENGTH akshar tak bhejein.") }
+            _state.update { it.copy(error = "This message is too long. Send up to $MAX_LENGTH characters.") }
             return
         }
         _state.value.editing?.let { target ->
@@ -325,11 +325,11 @@ class ChatViewModel(
     private fun submitEdit(target: UiMessage, text: String) {
         val now = System.currentTimeMillis()
         if (!EditRules.canEdit(target.mine, target.plainText, target.deleted, target.timeMs, now)) {
-            _state.update { it.copy(editing = null, input = "", error = "Edit ka time khatam ho gaya hai (15 minute).") }
+            _state.update { it.copy(editing = null, input = "", error = "Edit time is over (15 minutes).") }
             return
         }
         if (!EditRules.validEditText(text, MAX_LENGTH)) {
-            _state.update { it.copy(error = "Message khali nahi ho sakta.") }
+            _state.update { it.copy(error = "The message cannot be empty.") }
             return
         }
         val updatesPreview = newestRawId == target.id
@@ -458,7 +458,7 @@ class ChatViewModel(
         viewModelScope.launch {
             try {
                 repos.chats.sendText(chat.chatId, myUid, chat.peerUid, target.text, forwarded = true)
-                _state.update { it.copy(notice = "Forward ho gaya.") }
+                _state.update { it.copy(notice = "Forwarded.") }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -489,7 +489,7 @@ class ChatViewModel(
             try {
                 repos.chats.scheduleMessage(chatId, myUid, text.trim(), sendAtMs)
                 _state.update {
-                    it.copy(sending = false, scheduleOpen = false, input = "", notice = "Message schedule ho gaya.")
+                    it.copy(sending = false, scheduleOpen = false, input = "", notice = "Message scheduled.")
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -584,7 +584,7 @@ class ChatViewModel(
                     it.copy(
                         suggesting = false,
                         suggestions = list,
-                        error = if (list.isEmpty()) "AI ne koi reply nahi diya. Dobara try karein." else null,
+                        error = if (list.isEmpty()) "The AI did not give a reply. Try again." else null,
                     )
                 }
             } catch (e: CancellationException) {
@@ -609,7 +609,7 @@ class ChatViewModel(
     fun writingHelp(mode: String) {
         val source = _state.value.input.trim()
         if (source.isEmpty()) {
-            _state.update { it.copy(error = "Pehle input box mein kuch likhein, phir ye button dabayein.") }
+            _state.update { it.copy(error = "First type something in the input box, then tap this button.") }
             return
         }
         _state.update { it.copy(writingMode = mode, writingBusy = true, writingResult = null, error = null) }
@@ -670,7 +670,7 @@ class ChatViewModel(
 
     /** The location permission was refused: say how to allow it. */
     fun onLocationDenied() {
-        _state.update { it.copy(error = "Location ke liye permission chahiye. Phone ki settings mein allow karein.") }
+        _state.update { it.copy(error = "Location permission is needed. Allow it in your phone settings.") }
     }
 
     fun cancelLocation() {
@@ -747,7 +747,7 @@ class ChatViewModel(
     /** Checks the friendship, then shows an error if sending is not allowed. */
     private fun canSend(): Boolean {
         if (FriendRules.canMessage(_state.value.relation)) return true
-        _state.update { it.copy(error = "Pehle friend baniye, tabhi message ja sakta hai.") }
+        _state.update { it.copy(error = "Become friends first, then you can send messages.") }
         return false
     }
 
@@ -836,7 +836,7 @@ class ChatViewModel(
 
     /** The microphone permission was refused: say why voice notes are not possible. */
     fun onMicDenied() {
-        _state.update { it.copy(error = "Voice note ke liye mic ki permission chahiye.") }
+        _state.update { it.copy(error = "Microphone permission is needed for voice notes.") }
     }
 
     /** Starts a voice note. The screen asks for the microphone permission before calling this. */
@@ -846,7 +846,7 @@ class ChatViewModel(
         if (started) {
             _state.update { it.copy(recording = true, error = null) }
         } else {
-            _state.update { it.copy(error = "Mic shuru nahi ho paya. Dobara try karein.") }
+            _state.update { it.copy(error = "The microphone could not start. Try again.") }
         }
     }
 
@@ -855,7 +855,7 @@ class ChatViewModel(
         if (!_state.value.recording) return
         _state.update { it.copy(recording = false) }
         val clip = recorder.stop() ?: run {
-            if (send) _state.update { it.copy(error = "Recording bahut chhoti thi. Dobara try karein.") }
+            if (send) _state.update { it.copy(error = "The recording was too short. Try again.") }
             return
         }
         if (!send) {
@@ -893,11 +893,11 @@ class ChatViewModel(
         const val TYPING_HOLD_MS = 6_000L
 
         fun problemText(problem: MediaProblem): String = when (problem) {
-            MediaProblem.UNSUPPORTED_TYPE -> "Ye file type chat mein allowed nahi hai."
-            MediaProblem.UNKNOWN_SIZE -> "File ka size pata nahi chal raha. Dusri file chunein."
-            MediaProblem.EMPTY -> "Ye file khali hai."
+            MediaProblem.UNSUPPORTED_TYPE -> "This file type is not allowed in chat."
+            MediaProblem.UNKNOWN_SIZE -> "The file size is unknown. Choose another file."
+            MediaProblem.EMPTY -> "This file is empty."
             MediaProblem.TOO_LARGE ->
-                "File bahut badi hai. Limit: photo 10 MB, video 50 MB, voice 10 MB, document 20 MB."
+                "This file is too large. Limits: photo 10 MB, video 50 MB, voice 10 MB, document 20 MB."
         }
 
         fun factory(repos: Repositories, myUid: String, peerUid: String, appContext: Context) = viewModelFactory {

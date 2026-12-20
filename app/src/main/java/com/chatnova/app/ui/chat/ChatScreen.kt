@@ -146,7 +146,7 @@ fun ChatScreen(
                     title = { Text(title) },
                     navigationIcon = {
                         IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wapas")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                         }
                     },
                 )
@@ -155,8 +155,8 @@ fun ChatScreen(
             Box(modifier = Modifier.fillMaxSize().padding(padding)) {
                 EmptyState(
                     icon = Icons.Filled.Person,
-                    title = "Dobara sign in karein",
-                    body = "Aapka sign-in khatam ho gaya hai.",
+                    title = "Sign in again",
+                    body = "Your sign-in has ended.",
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -179,7 +179,7 @@ fun ChatScreen(
                 putExtra(Intent.EXTRA_TEXT, share.body)
                 putExtra(Intent.EXTRA_SUBJECT, "ChatNova chat backup")
             }
-            context.startActivity(Intent.createChooser(intent, "Chat share karein"))
+            context.startActivity(Intent.createChooser(intent, "Share chat"))
             vm.consumeExport()
         }
     }
@@ -198,25 +198,25 @@ fun ChatScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wapas")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
                 actions = {
                     if (peerState is PeerState.Found) {
                         Box {
                             IconButton(onClick = { menuOpen = true }) {
-                                Icon(Icons.Filled.MoreVert, contentDescription = "Aur options")
+                                Icon(Icons.Filled.MoreVert, contentDescription = "More options")
                             }
                             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                 DropdownMenuItem(
-                                    text = { Text("Message schedule karein") },
+                                    text = { Text("Schedule message") },
                                     onClick = {
                                         menuOpen = false
                                         vm.openSchedule()
                                     },
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Wallpaper badlein") },
+                                    text = { Text("Change wallpaper") },
                                     onClick = {
                                         menuOpen = false
                                         vm.openWallpaper()
@@ -252,8 +252,8 @@ fun ChatScreen(
                 PeerState.Loading -> FullScreenLoading()
                 PeerState.Missing -> EmptyState(
                     icon = Icons.Filled.Person,
-                    title = "Profile nahi mili",
-                    body = "Ye user ab available nahi hai, ya profile abhi load nahi ho saki.",
+                    title = "Profile not found",
+                    body = "This user is no longer available, or the profile could not be loaded yet.",
                     modifier = Modifier.fillMaxSize(),
                 )
                 is PeerState.Found -> ChatBody(
@@ -302,7 +302,7 @@ private fun ChatBody(
             vm.setDictating(true)
             dictation.start(onText = vm::onDictated, onFail = vm::onDictationFailed)
         } else {
-            vm.onDictationFailed("Mic ki permission chahiye bolkar likhne ke liye.")
+            vm.onDictationFailed("Microphone permission is needed for voice typing.")
         }
     }
     // Location: either the precise or the rough permission is enough for a one-time fix.
@@ -328,8 +328,8 @@ private fun ChatBody(
                 state.loading -> FullScreenLoading()
                 state.messages.isEmpty() -> EmptyState(
                     icon = Icons.Filled.Chat,
-                    title = "Abhi koi message nahi",
-                    body = "Pehla message bhejiye. Jab wo jawab denge, yahin dikhega.",
+                    title = "No messages yet",
+                    body = "Send the first message. Their reply will show up here.",
                     modifier = Modifier.fillMaxSize(),
                 )
                 else -> LazyColumn(
@@ -364,7 +364,7 @@ private fun ChatBody(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Ye chat sirf friends ke beech hai. Friend bane tabhi message ja sakta hai.",
+                    text = "This chat is only between friends. Messages can be sent once you are friends.",
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.weight(1f),
                 )
@@ -374,28 +374,28 @@ private fun ChatBody(
 
         if (state.peerTyping) {
             Text(
-                text = "Likh rahe hain...",
+                text = "Typing...",
                 style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
         }
         if (state.locating) {
             Text(
-                text = "Location le rahe hain...",
+                text = "Getting location...",
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
         }
         if (state.dictating) {
             Text(
-                text = "Sun rahe hain... boliye, phir input box mein text aayega.",
+                text = "Listening... speak, then the text will appear in the input box.",
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
         }
         if (state.suggesting) {
             Text(
-                text = "Reply soch rahe hain...",
+                text = "Thinking of a reply...",
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
@@ -423,7 +423,7 @@ private fun ChatBody(
                     }
                 }
                 IconButton(onClick = vm::dismissSuggestions) {
-                    Icon(Icons.Filled.Close, contentDescription = "Suggestions band karein")
+                    Icon(Icons.Filled.Close, contentDescription = "Close suggestions")
                 }
             }
         }
@@ -442,7 +442,7 @@ private fun ChatBody(
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = vm::cancelReply) {
-                    Icon(Icons.Filled.Close, contentDescription = "Reply band karein")
+                    Icon(Icons.Filled.Close, contentDescription = "Close reply")
                 }
             }
         }
@@ -455,12 +455,12 @@ private fun ChatBody(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Message edit kar rahe hain (15 minute ke andar hi ho sakta hai).",
+                    text = "Editing message (you can edit within 15 minutes).",
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = vm::cancelEdit) {
-                    Icon(Icons.Filled.Close, contentDescription = "Edit band karein")
+                    Icon(Icons.Filled.Close, contentDescription = "Close edit")
                 }
             }
         }
@@ -477,7 +477,7 @@ private fun ChatBody(
                     Text("Caption idea")
                 }
                 TextButton(onClick = { vm.writingHelp("write") }, enabled = !state.writingBusy) {
-                    Text("Behtar likhein")
+                    Text("Improve writing")
                 }
             }
         }
@@ -490,16 +490,16 @@ private fun ChatBody(
                 text = {
                     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                         if (target.pending) {
-                            Text("Ye message abhi ja raha hai. Thodi der baad try karein.")
+                            Text("This message is still being sent. Try again in a moment.")
                         } else {
                             if (canMessage && !target.deleted) {
                                 TextButton(onClick = { vm.startReply(target) }, modifier = Modifier.fillMaxWidth()) {
-                                    Text("Reply karein")
+                                    Text("Reply")
                                 }
                             }
                             if (canMessage && EditRules.canEdit(target.mine, target.plainText, target.deleted, target.timeMs, now)) {
                                 TextButton(onClick = { vm.startEdit(target) }, modifier = Modifier.fillMaxWidth()) {
-                                    Text("Edit karein")
+                                    Text("Edit")
                                 }
                             }
                             if (!target.deleted) {
@@ -511,7 +511,7 @@ private fun ChatBody(
                                 ) {
                                     ReactionRules.ALLOWED.forEach { key ->
                                         TextButton(onClick = { vm.react(target, key) }) {
-                                            val mark = if (target.myReaction == key) " (aap)" else ""
+                                            val mark = if (target.myReaction == key) " (you)" else ""
                                             Text(ReactionRules.label(key) + mark)
                                         }
                                     }
@@ -519,15 +519,15 @@ private fun ChatBody(
                             }
                             if (!target.deleted && target.plainText) {
                                 TextButton(onClick = { vm.openForward(target) }, modifier = Modifier.fillMaxWidth()) {
-                                    Text("Forward karein")
+                                    Text("Forward")
                                 }
                             }
                             if (!target.deleted && target.plainText && target.text.isNotBlank()) {
                                 TextButton(onClick = { vm.translate(target, "English") }, modifier = Modifier.fillMaxWidth()) {
-                                    Text("English mein translate karein")
+                                    Text("Translate to English")
                                 }
                                 TextButton(onClick = { vm.translate(target, "Hindi") }, modifier = Modifier.fillMaxWidth()) {
-                                    Text("Hindi mein translate karein")
+                                    Text("Translate to Hindi")
                                 }
                             }
                             if (!target.mine && !target.deleted && target.plainText && target.text.isNotBlank()) {
@@ -536,17 +536,17 @@ private fun ChatBody(
                                 }
                             }
                             TextButton(onClick = { vm.askDelete(target, forAll = false) }, modifier = Modifier.fillMaxWidth()) {
-                                Text("Mere liye delete karein")
+                                Text("Delete for me")
                             }
                             if (target.mine && !target.deleted) {
                                 TextButton(onClick = { vm.askDelete(target, forAll = true) }, modifier = Modifier.fillMaxWidth()) {
-                                    Text("Sabke liye delete karein")
+                                    Text("Delete for everyone")
                                 }
                             }
                         }
                     }
                 },
-                confirmButton = { TextButton(onClick = vm::closeActions) { Text("Band karein") } },
+                confirmButton = { TextButton(onClick = vm::closeActions) { Text("Close") } },
             )
         }
 
@@ -554,13 +554,13 @@ private fun ChatBody(
             val forAll = state.confirmDeleteForAll
             AlertDialog(
                 onDismissRequest = vm::cancelDelete,
-                title = { Text(if (forAll) "Sabke liye delete karein?" else "Mere liye delete karein?") },
+                title = { Text(if (forAll) "Delete for everyone?" else "Delete for me?") },
                 text = {
                     Text(
                         if (forAll) {
-                            "Ye message sabke liye hat jayega aur text khatam ho jayega."
+                            "This message will be removed for everyone and the text will be gone."
                         } else {
-                            "Ye message sirf aapki screen se hatega. Doosre ko dikhta rahega."
+                            "This message will only be removed from your screen. The other person will still see it."
                         },
                     )
                 },
@@ -572,10 +572,10 @@ private fun ChatBody(
         state.forwardChoices?.let { choices ->
             AlertDialog(
                 onDismissRequest = vm::closeForward,
-                title = { Text("Kis chat mein forward karein?") },
+                title = { Text("Forward to which chat?") },
                 text = {
                     if (choices.isEmpty()) {
-                        Text("Koi aur chat nahi mili. Pehle kisi friend se chat shuru karein.")
+                        Text("No other chats found. Start a chat with a friend first.")
                     } else {
                         LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
                             items(choices, key = { it.chatId }) { chat ->
@@ -586,38 +586,38 @@ private fun ChatBody(
                         }
                     }
                 },
-                confirmButton = { TextButton(onClick = vm::closeForward) { Text("Band karein") } },
+                confirmButton = { TextButton(onClick = vm::closeForward) { Text("Close") } },
             )
         }
 
         if (state.scheduleOpen) {
             AlertDialog(
                 onDismissRequest = vm::closeSchedule,
-                title = { Text("Message schedule karein") },
+                title = { Text("Schedule message") },
                 text = {
                     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                         Text(
                             text = if (state.input.isBlank()) {
-                                "Pehle input box mein message likhein, phir time chunein."
+                                "First type a message in the input box, then choose a time."
                             } else {
                                 "Message: " + state.input.trim()
                             },
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Spacer(Modifier.height(8.dp))
-                        Text("Kab bhejna hai?", style = MaterialTheme.typography.labelLarge)
+                        Text("When should it be sent?", style = MaterialTheme.typography.labelLarge)
                         TextButton(
                             onClick = { vm.scheduleMessage(state.input, System.currentTimeMillis() + 10 * 60_000L) },
                             enabled = !state.sending,
-                        ) { Text("10 minute baad") }
+                        ) { Text("In 10 minutes") }
                         TextButton(
                             onClick = { vm.scheduleMessage(state.input, System.currentTimeMillis() + 60 * 60_000L) },
                             enabled = !state.sending,
-                        ) { Text("1 ghante baad") }
+                        ) { Text("In 1 hour") }
                         TextButton(
                             onClick = { vm.scheduleMessage(state.input, tomorrowMorningMs()) },
                             enabled = !state.sending,
-                        ) { Text("Kal subah 9 baje") }
+                        ) { Text("Tomorrow 9 AM") }
                         if (state.scheduled.isNotEmpty()) {
                             Spacer(Modifier.height(8.dp))
                             Text("Scheduled messages", style = MaterialTheme.typography.labelLarge)
@@ -633,19 +633,19 @@ private fun ChatBody(
                         }
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "Scheduled message us time par server se bheja jaata hai. Der ho sakti hai, lagbhag ek minute tak.",
+                            text = "The scheduled message is sent from the server at that time. It may be up to about one minute late.",
                             style = MaterialTheme.typography.labelSmall,
                         )
                     }
                 },
-                confirmButton = { TextButton(onClick = vm::closeSchedule) { Text("Band karein") } },
+                confirmButton = { TextButton(onClick = vm::closeSchedule) { Text("Close") } },
             )
         }
 
         if (state.wallpaperOpen) {
             AlertDialog(
                 onDismissRequest = vm::closeWallpaper,
-                title = { Text("Wallpaper chunein") },
+                title = { Text("Choose wallpaper") },
                 text = {
                     Column {
                         Wallpapers.ALL.forEach { wp ->
@@ -658,13 +658,13 @@ private fun ChatBody(
                                             .background(Brush.verticalGradient(wp.colors.map { Color(it) })),
                                     ) {}
                                     Spacer(Modifier.width(12.dp))
-                                    Text(if (wp.key == state.wallpaper) "${wp.label} (chuna hua)" else wp.label)
+                                    Text(if (wp.key == state.wallpaper) "${wp.label} (selected)" else wp.label)
                                 }
                             }
                         }
                     }
                 },
-                confirmButton = { TextButton(onClick = vm::closeWallpaper) { Text("Band karein") } },
+                confirmButton = { TextButton(onClick = vm::closeWallpaper) { Text("Close") } },
             )
         }
 
@@ -681,10 +681,10 @@ private fun ChatBody(
                 },
                 confirmButton = {
                     if (state.writingResult != null) {
-                        TextButton(onClick = vm::useWritingResult) { Text("Input mein daalein") }
+                        TextButton(onClick = vm::useWritingResult) { Text("Put in input") }
                     }
                 },
-                dismissButton = { TextButton(onClick = vm::closeWriting) { Text("Band karein") } },
+                dismissButton = { TextButton(onClick = vm::closeWriting) { Text("Close") } },
             )
         }
 
@@ -692,10 +692,10 @@ private fun ChatBody(
         state.pendingLocation?.let { fix ->
             AlertDialog(
                 onDismissRequest = vm::cancelLocation,
-                title = { Text("Location bhejein?") },
+                title = { Text("Send location?") },
                 text = {
                     Text(
-                        "Aapki abhi ki location ek map link ke roop mein bheji jayegi:\n" +
+                        "Your current location will be sent as a map link:\n" +
                             String.format(Locale.US, "%.5f, %.5f", fix.lat, fix.lng),
                     )
                 },
@@ -708,11 +708,11 @@ private fun ChatBody(
         state.contactChoices?.let { choices ->
             AlertDialog(
                 onDismissRequest = vm::closeContactPicker,
-                title = { Text("Friend ka contact bhejein") },
+                title = { Text("Send a friend's contact") },
                 text = {
                     when {
                         state.contactLoading -> CircularProgressIndicator()
-                        choices.isEmpty() -> Text("Is chat ke alawa koi aur friend nahi hai jise share karein.")
+                        choices.isEmpty() -> Text("There are no other friends to share with, besides the person in this chat.")
                         else -> LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
                             items(choices, key = { it.uid }) { profile ->
                                 TextButton(
@@ -720,7 +720,7 @@ private fun ChatBody(
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Text(
-                                        text = profile.fullName.ifEmpty { "Naam nahi hai" } +
+                                        text = profile.fullName.ifEmpty { "No name" } +
                                             if (profile.username.isNotEmpty()) " (@${profile.username})" else "",
                                     )
                                 }
@@ -728,7 +728,7 @@ private fun ChatBody(
                         }
                     }
                 },
-                confirmButton = { TextButton(onClick = vm::closeContactPicker) { Text("Band karein") } },
+                confirmButton = { TextButton(onClick = vm::closeContactPicker) { Text("Close") } },
             )
         }
 
@@ -740,16 +740,16 @@ private fun ChatBody(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Recording ho rahi hai",
+                    text = "Recording",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = { vm.stopVoice(send = false) }) {
-                    Icon(Icons.Filled.Delete, contentDescription = "Recording hatayein")
+                    Icon(Icons.Filled.Delete, contentDescription = "Delete recording")
                 }
                 IconButton(onClick = { vm.stopVoice(send = true) }) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Voice bhejiye")
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send voice note")
                 }
             }
         } else {
@@ -761,11 +761,11 @@ private fun ChatBody(
             ) {
                 Box {
                     IconButton(onClick = { attachMenuOpen = true }, enabled = canMessage && !state.sending) {
-                        Icon(Icons.Filled.AttachFile, contentDescription = "Attach karein")
+                        Icon(Icons.Filled.AttachFile, contentDescription = "Attach")
                     }
                     DropdownMenu(expanded = attachMenuOpen, onDismissRequest = { attachMenuOpen = false }) {
                         DropdownMenuItem(
-                            text = { Text("Photo ya video") },
+                            text = { Text("Photo or video") },
                             onClick = {
                                 attachMenuOpen = false
                                 photoPicker.launch(
@@ -781,7 +781,7 @@ private fun ChatBody(
                             },
                         )
                         DropdownMenuItem(
-                            text = { Text("Location bhejein") },
+                            text = { Text("Send location") },
                             onClick = {
                                 attachMenuOpen = false
                                 locationPermission.launch(
@@ -793,7 +793,7 @@ private fun ChatBody(
                             },
                         )
                         DropdownMenuItem(
-                            text = { Text("Friend ka contact") },
+                            text = { Text("Friend's contact") },
                             onClick = {
                                 attachMenuOpen = false
                                 vm.openContactPicker()
@@ -804,7 +804,7 @@ private fun ChatBody(
                 OutlinedTextField(
                     value = state.input,
                     onValueChange = vm::onInputChange,
-                    placeholder = { Text(if (state.editing != null) "Message edit karein" else "Message likhiye") },
+                    placeholder = { Text(if (state.editing != null) "Edit message" else "Write a message") },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(24.dp),
                     maxLines = 4,
@@ -825,7 +825,7 @@ private fun ChatBody(
                     ) {
                         Icon(
                             Icons.Filled.Create,
-                            contentDescription = if (state.dictating) "Bolna band karein" else "Bolkar likhein",
+                            contentDescription = if (state.dictating) "Stop voice input" else "Type by voice",
                         )
                     }
                     IconButton(
@@ -839,7 +839,7 @@ private fun ChatBody(
                         onClick = vm::send,
                         enabled = canMessage && !state.sending,
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Bhejiye")
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send")
                     }
                 }
             }
@@ -906,7 +906,7 @@ private fun MessageBubble(
                 }
                 if (message.deleted) {
                     Text(
-                        text = "Ye message delete ho gaya",
+                        text = "This message was deleted",
                         style = MaterialTheme.typography.bodyMedium,
                         fontStyle = FontStyle.Italic,
                     )
@@ -928,7 +928,7 @@ private fun MessageBubble(
                     }
                 }
                 if (translating) {
-                    Text(text = "Translate ho raha hai...", style = MaterialTheme.typography.labelSmall)
+                    Text(text = "Translating...", style = MaterialTheme.typography.labelSmall)
                 }
                 translation?.let {
                     Text(
@@ -981,13 +981,13 @@ private fun StatusIcon(message: UiMessage) {
         )
         message.read -> Icon(
             Icons.Filled.DoneAll,
-            contentDescription = "Padha gaya",
+            contentDescription = "Read",
             modifier = Modifier.size(14.dp),
             tint = MaterialTheme.colorScheme.primary,
         )
         else -> Icon(
             Icons.Filled.Done,
-            contentDescription = "Bhej diya",
+            contentDescription = "Sent",
             modifier = Modifier.size(14.dp),
         )
     }

@@ -105,25 +105,25 @@ private fun FriendsTab(state: FriendsUiState, vm: FriendsViewModel, onOpenProfil
     if (state.friends.isEmpty()) {
         EmptyState(
             icon = Icons.Filled.Group,
-            title = "Abhi koi friend nahi",
-            body = "Find tab se username ya phone number se dhoondhiye, phir friend request bhejiye.",
+            title = "No friends yet",
+            body = "Go to the Find tab, search by username or phone number, then send a friend request.",
             modifier = Modifier.fillMaxSize(),
         )
     } else {
         LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
             if (recent.isNotEmpty()) {
-                item { SectionTitle("Haal mein bane") }
+                item { SectionTitle("Recently added") }
                 items(recent, key = { "recent_${it.profile.uid}" }) { row ->
                     PersonLine(profile = row.profile, onOpen = { onOpenProfile(row.profile.uid) })
                 }
             }
-            item { SectionTitle("Sabhi friends") }
+            item { SectionTitle("All friends") }
             items(state.friends, key = { it.profile.uid }) { row ->
                 PersonLine(profile = row.profile, onOpen = { onOpenProfile(row.profile.uid) }) {
                     TextButton(
                         onClick = { toRemove = row },
                         enabled = state.busyUid == null,
-                    ) { Text("Hatayein") }
+                    ) { Text("Remove") }
                 }
             }
         }
@@ -132,8 +132,8 @@ private fun FriendsTab(state: FriendsUiState, vm: FriendsViewModel, onOpenProfil
     toRemove?.let { row ->
         AlertDialog(
             onDismissRequest = { toRemove = null },
-            title = { Text("Friend hatayein") },
-            text = { Text("${row.profile.fullName} ko friends se hatana hai? Chat bhi band ho jaayegi.") },
+            title = { Text("Remove friend") },
+            text = { Text("Remove ${row.profile.fullName} from your friends? The chat will also close.") },
             confirmButton = {
                 TextButton(onClick = {
                     toRemove = null
@@ -141,7 +141,7 @@ private fun FriendsTab(state: FriendsUiState, vm: FriendsViewModel, onOpenProfil
                 }) { Text("Haan") }
             },
             dismissButton = {
-                TextButton(onClick = { toRemove = null }) { Text("Nahi") }
+                TextButton(onClick = { toRemove = null }) { Text("No") }
             },
         )
     }
@@ -150,9 +150,9 @@ private fun FriendsTab(state: FriendsUiState, vm: FriendsViewModel, onOpenProfil
 @Composable
 private fun RequestsTab(state: FriendsUiState, vm: FriendsViewModel, onOpenProfile: (String) -> Unit) {
     LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
-        item { SectionTitle("Aapko aayi requests") }
+        item { SectionTitle("Requests you received") }
         if (state.incoming.isEmpty()) {
-            item { Hint("Abhi koi request nahi aayi.") }
+            item { Hint("No requests yet.") }
         }
         items(state.incoming, key = { "in_${it.profile.uid}" }) { row ->
             PersonLine(profile = row.profile, onOpen = { onOpenProfile(row.profile.uid) }) {
@@ -169,16 +169,16 @@ private fun RequestsTab(state: FriendsUiState, vm: FriendsViewModel, onOpenProfi
             }
         }
 
-        item { SectionTitle("Aapki bheji requests") }
+        item { SectionTitle("Requests you sent") }
         if (state.outgoing.isEmpty()) {
-            item { Hint("Abhi koi request pending nahi hai.") }
+            item { Hint("No pending requests.") }
         }
         items(state.outgoing, key = { "out_${it.profile.uid}" }) { row ->
             PersonLine(profile = row.profile, onOpen = { onOpenProfile(row.profile.uid) }) {
                 TextButton(
                     onClick = { vm.cancelRequest(row.profile.uid) },
                     enabled = state.busyUid == null,
-                ) { Text("Wapas lo") }
+                ) { Text("Withdraw") }
             }
         }
     }
@@ -195,7 +195,7 @@ private fun FindTab(
     var phoneText by rememberSaveable { mutableStateOf("") }
 
     LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
-        item { SectionTitle("Username se dhoondhiye") }
+        item { SectionTitle("Search by username") }
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
@@ -211,22 +211,22 @@ private fun FindTab(
                 Button(
                     onClick = { vm.searchUsername(usernameText) },
                     enabled = !state.searching,
-                ) { Text("Dhoondhiye") }
+                ) { Text("Find") }
             }
         }
         if (state.searching) {
-            item { Hint("Dhoondh rahe hain...") }
+            item { Hint("Searching...") }
         }
         if (state.usernameSearched && !state.searching && state.usernameResults.isEmpty()) {
-            item { Hint("Ye username se koi user nahi mila.") }
+            item { Hint("No user found with this username.") }
         }
         items(state.usernameResults, key = { "u_${it.uid}" }) { profile ->
             PersonLine(profile = profile, onOpen = { onOpenProfile(profile.uid) })
         }
 
-        item { SectionTitle("Phone number se dhoondhiye") }
+        item { SectionTitle("Search by phone number") }
         item {
-            Hint("Sirf wahi log milenge jinhone phone se dhoondhne ki ijazat di hai. Number kisi ko dikhaya nahi jaata.")
+            Hint("Only people who allowed phone search will show up. Your number is not shown to anyone.")
         }
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -245,12 +245,12 @@ private fun FindTab(
                 Button(
                     onClick = { vm.searchPhone(phoneText, dialCode) },
                     enabled = state.phoneResult !is PhoneResult.Searching,
-                ) { Text("Dhoondhiye") }
+                ) { Text("Find") }
             }
         }
         when (val result = state.phoneResult) {
             PhoneResult.Idle -> Unit
-            PhoneResult.Searching -> item { Hint("Dhoondh rahe hain...") }
+            PhoneResult.Searching -> item { Hint("Searching...") }
             is PhoneResult.Message -> item { Hint(result.text) }
             is PhoneResult.Found -> item {
                 PersonLine(profile = result.profile, onOpen = { onOpenProfile(result.profile.uid) })
@@ -259,14 +259,14 @@ private fun FindTab(
 
         item { SectionTitle("Suggested (naye users)") }
         if (state.suggested.isEmpty()) {
-            item { Hint("Abhi suggest karne ke liye koi user nahi hai.") }
+            item { Hint("No users to suggest right now.") }
         }
         items(state.suggested, key = { "s_${it.uid}" }) { profile ->
             PersonLine(profile = profile, onOpen = { onOpenProfile(profile.uid) }) {
                 TextButton(
                     onClick = { vm.sendRequest(profile.uid) },
                     enabled = state.busyUid == null,
-                ) { Text("Request bhejiye") }
+                ) { Text("Send request") }
             }
         }
     }
@@ -276,7 +276,7 @@ private fun FindTab(
 private fun BlockedTab(state: FriendsUiState, vm: FriendsViewModel, onOpenProfile: (String) -> Unit) {
     LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
         if (state.blocked.isEmpty()) {
-            item { Hint("Koi user block nahi hai. Jinhe aap block karenge, woh yahan dikhenge.") }
+            item { Hint("No blocked users. People you block will show up here.") }
         }
         items(state.blocked, key = { "b_${it.profile.uid}" }) { row ->
             PersonLine(profile = row.profile, onOpen = { onOpenProfile(row.profile.uid) }) {

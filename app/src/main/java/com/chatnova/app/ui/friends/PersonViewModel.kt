@@ -89,7 +89,7 @@ class PersonViewModel(
         viewModelScope.launch {
             try {
                 friendRepo.report(selfUid, peerUid, reasonCode, details)
-                _state.update { it.copy(busy = false, notice = "Report admin ko bhej di gayi. Dhanyavaad.") }
+                _state.update { it.copy(busy = false, notice = "Report sent to the admin. Thank you.") }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -99,13 +99,13 @@ class PersonViewModel(
     }
 
     private fun doneText(action: FriendAction): String = when (action) {
-        FriendAction.SEND_REQUEST -> "Friend request bhej di gayi."
-        FriendAction.CANCEL_REQUEST -> "Request wapas le li gayi."
-        FriendAction.ACCEPT -> "Ab aap dono friends hain."
-        FriendAction.REJECT -> "Request hata di gayi."
-        FriendAction.REMOVE -> "Friend hata diya gaya."
-        FriendAction.BLOCK -> "User block ho gaya."
-        FriendAction.UNBLOCK -> "Block hata diya gaya."
+        FriendAction.SEND_REQUEST -> "Friend request sent."
+        FriendAction.CANCEL_REQUEST -> "Request withdrawn."
+        FriendAction.ACCEPT -> "You are now friends."
+        FriendAction.REJECT -> "Request removed."
+        FriendAction.REMOVE -> "Friend removed."
+        FriendAction.BLOCK -> "User blocked."
+        FriendAction.UNBLOCK -> "Block removed."
     }
 
     companion object {

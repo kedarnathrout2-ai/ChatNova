@@ -61,10 +61,10 @@ class StoryRulesTest {
     @Test
     fun textLimits() {
         assertNull(StoryRules.checkText("hello", required = true))
-        assertEquals("Kuch likhiye, phir post karein.", StoryRules.checkText("   ", required = true))
+        assertEquals("Write something, then post.", StoryRules.checkText("   ", required = true))
         assertNull(StoryRules.checkText("", required = false))
         assertEquals(
-            "Text ${StoryRules.MAX_TEXT} akshar tak ho sakta hai.",
+            "Text can be up to ${StoryRules.MAX_TEXT} characters.",
             StoryRules.checkText("x".repeat(StoryRules.MAX_TEXT + 1), required = false),
         )
     }

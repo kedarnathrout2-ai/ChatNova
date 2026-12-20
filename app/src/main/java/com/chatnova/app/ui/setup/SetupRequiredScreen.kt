@@ -31,19 +31,19 @@ fun SetupRequiredScreen() {
     ) {
         ChatNovaLogo(logoSize = 72.dp)
         Text(
-            text = "Firebase setup baaki hai",
+            text = "Firebase setup is not finished",
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(top = 16.dp),
             textAlign = TextAlign.Center,
         )
         Text(
-            text = "Login, chat aur profile ke liye ChatNova ko aapke Firebase project se judna hoga.\n\n" +
-                "Zaroori cheez:\n" +
-                "1. Firebase project (Firebase console mein)\n" +
-                "2. Android app register karke google-services.json file download karein\n" +
-                "3. Ye file app folder mein rakhein: app/google-services.json\n" +
-                "4. Authentication mein Phone sign-in, Firestore Database aur Storage enable karein\n" +
-                "5. Project dobara build karein",
+            text = "To use login, chat and profiles, ChatNova must be connected to your Firebase project.\n\n" +
+                "What you need:\n" +
+                "1. A Firebase project (in the Firebase console)\n" +
+                "2. Register an Android app and download the google-services.json file\n" +
+                "3. Put this file in the app folder: app/google-services.json\n" +
+                "4. In Authentication, turn on Phone sign-in, and turn on Firestore Database and Storage\n" +
+                "5. Build the project again",
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.padding(top = 16.dp),
         )

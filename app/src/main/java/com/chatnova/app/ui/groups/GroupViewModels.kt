@@ -110,7 +110,7 @@ class CreateGroupViewModel(
         viewModelScope.launch {
             val bytes = withContext(Dispatchers.IO) { ImageUtils.compressForProfile(appContext, uri) }
             if (bytes == null) {
-                _state.update { it.copy(error = "Photo nahi khul paayi. Dusri photo chunein.") }
+                _state.update { it.copy(error = "Could not open the photo. Choose another photo.") }
             } else {
                 _state.update { it.copy(picture = bytes, error = null) }
             }
@@ -133,7 +133,7 @@ class CreateGroupViewModel(
             try {
                 val created = repos.groups.createGroup(myUid, current.name, current.picture)
                 val notice = if (current.picture != null && !created.pictureSaved) {
-                    "Group ban gaya, lekin photo save nahi ho payi. Group info se photo dobara laga sakte hain."
+                    "The group was created, but the photo could not be saved. You can add the photo again from Group info."
                 } else {
                     null
                 }
@@ -267,7 +267,7 @@ class GroupChatViewModel(
         if (text.isEmpty() || _state.value.sending) return
         if (!canPost()) return
         if (text.length > GroupRepository.MAX_TEXT) {
-            _state.update { it.copy(error = "Message bahut lamba hai. ${GroupRepository.MAX_TEXT} akshar tak bhejein.") }
+            _state.update { it.copy(error = "This message is too long. Send up to ${GroupRepository.MAX_TEXT} characters.") }
             return
         }
         _state.update { it.copy(sending = true, error = null) }
@@ -290,10 +290,10 @@ class GroupChatViewModel(
     private fun canPost(): Boolean {
         val s = _state.value
         val reason = when {
-            !s.exists -> "Ye group ab available nahi hai."
-            s.removed -> "Aap ab is group mein nahi hain."
-            !s.membersLoaded -> "Group ki jaankari load ho rahi hai. Thodi der baad try karein."
-            !GroupRules.canPost(s.role) -> "Aap ab is group mein nahi hain."
+            !s.exists -> "This group is no longer available."
+            s.removed -> "You are no longer in this group."
+            !s.membersLoaded -> "Group info is loading. Try again in a moment."
+            !GroupRules.canPost(s.role) -> "You are no longer in this group."
             else -> null
         }
         if (reason != null) {
@@ -484,7 +484,7 @@ class GroupInfoViewModel(
                 friendUids = s.friendUids,
                 targets = targets,
             )
-            _state.update { it.copy(selected = emptySet(), notice = "Friends group mein add ho gaye.") }
+            _state.update { it.copy(selected = emptySet(), notice = "Friends added to the group.") }
         }
     }
 
@@ -492,7 +492,7 @@ class GroupInfoViewModel(
         val s = _state.value
         runAction {
             repos.groups.rename(groupId, s.myRole, newName, s.members.map { it.uid })
-            _state.update { it.copy(notice = "Group ka naam badal gaya.") }
+            _state.update { it.copy(notice = "Group name changed.") }
         }
     }
 
@@ -500,9 +500,9 @@ class GroupInfoViewModel(
         val role = _state.value.myRole
         runAction {
             val bytes = withContext(Dispatchers.IO) { ImageUtils.compressForProfile(appContext, uri) }
-                ?: throw IllegalArgumentException("Photo nahi khul paayi. Dusri photo chunein.")
+                ?: throw IllegalArgumentException("Could not open the photo. Choose another photo.")
             repos.groups.changePicture(groupId, role, bytes)
-            _state.update { it.copy(notice = "Group photo badal gayi.") }
+            _state.update { it.copy(notice = "Group photo changed.") }
         }
     }
 
@@ -510,7 +510,7 @@ class GroupInfoViewModel(
         val role = _state.value.myRole
         runAction {
             repos.groups.removeMember(groupId, myUid, role, uid)
-            _state.update { it.copy(notice = "Member group se hata diya gaya.") }
+            _state.update { it.copy(notice = "Member removed from the group.") }
         }
     }
 
@@ -519,7 +519,7 @@ class GroupInfoViewModel(
         val target = s.members.firstOrNull { it.uid == uid }?.role
         runAction {
             repos.groups.promote(groupId, myUid, s.myRole, uid, target)
-            _state.update { it.copy(notice = "Member ko admin bana diya.") }
+            _state.update { it.copy(notice = "Member made admin.") }
         }
     }
 
@@ -529,7 +529,7 @@ class GroupInfoViewModel(
         val admins = s.members.count { it.role == GroupRules.Role.ADMIN }
         runAction {
             repos.groups.demote(groupId, myUid, s.myRole, uid, target, admins)
-            _state.update { it.copy(notice = "Admin ko member bana diya.") }
+            _state.update { it.copy(notice = "Admin made a member.") }
         }
     }
 

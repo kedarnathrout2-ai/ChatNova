@@ -39,10 +39,10 @@ object ScheduleRules {
     /** Returns null when valid, otherwise a short message for the user. */
     fun validate(text: String, sendAtMs: Long, nowMs: Long, maxLength: Int): String? {
         val t = text.trim()
-        if (t.isEmpty()) return "Message khali hai. Kuch likhein."
-        if (t.length > maxLength) return "Message bahut lamba hai. $maxLength akshar tak likhein."
-        if (sendAtMs <= nowMs + MIN_LEAD_MS) return "Kam se kam 1 minute baad ka time chunein."
-        if (sendAtMs >= nowMs + MAX_AHEAD_MS) return "30 din se zyada aage ka time nahi chal sakta."
+        if (t.isEmpty()) return "The message is empty. Type something."
+        if (t.length > maxLength) return "The message is too long. Keep it to $maxLength characters."
+        if (sendAtMs <= nowMs + MIN_LEAD_MS) return "Choose a time at least 1 minute from now."
+        if (sendAtMs >= nowMs + MAX_AHEAD_MS) return "The time cannot be more than 30 days ahead."
         return null
     }
 }

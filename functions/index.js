@@ -209,7 +209,7 @@ exports.notifyFriendRequest = onDocumentCreated("friend_requests/{requestId}", a
 
   await notifyUsers([request.to], {
     title: "Friend request",
-    body: `${await nameOf(request.from)} ne aapko friend request bheji hai.`,
+    body: `${await nameOf(request.from)} sent you a friend request.`,
     data: { type: "friend_request", peerUid: request.from },
   });
 });
@@ -225,7 +225,7 @@ exports.notifyFriendAccepted = onDocumentCreated("friends/{pairId}", async (even
 
   await notifyUsers([requester], {
     title: "Friend request accepted",
-    body: `${await nameOf(accepter)} ne aapki friend request accept kar li hai.`,
+    body: `${await nameOf(accepter)} accepted your friend request.`,
     data: { type: "friend_accepted", peerUid: accepter },
   });
 });
@@ -248,7 +248,7 @@ exports.notifyNewStory = onDocumentCreated("stories/{storyId}", async (event) =>
 
   await notifyUsers(recipients, {
     title: await nameOf(owner),
-    body: "Naya story dekhein.",
+    body: "Check out the new story.",
     data: { type: "story", peerUid: owner, storyId: event.params.storyId },
   });
 });
@@ -264,7 +264,7 @@ exports.notifyGroupInvite = onDocumentCreated("groups/{groupId}/members/{uid}", 
 
   await notifyUsers([uid], {
     title: "Group invite",
-    body: `${await nameOf(member.addedBy)} ne aapko "${groupName}" group mein add kiya hai.`,
+    body: `${await nameOf(member.addedBy)} added you to the group "${groupName}".`,
     data: { type: "group_invite", groupId: event.params.groupId },
   });
 });

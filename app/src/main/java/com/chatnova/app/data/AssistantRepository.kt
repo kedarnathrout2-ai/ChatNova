@@ -94,9 +94,9 @@ class AssistantRepository(
     suspend fun editPhoto(context: Context, uri: Uri, uid: String, instruction: String) {
         val bytes = withContext(Dispatchers.IO) {
             ImageUtils.compressForProfile(context, uri, maxSide = 2048, quality = 90)
-        } ?: throw AssistantException("Photo nahi khul paayi. Dusri photo chunein.")
+        } ?: throw AssistantException("Could not open the photo. Choose another photo.")
         if (bytes.size.toLong() > MediaLimits.IMAGE_MAX_BYTES) {
-            throw AssistantException("Photo bahut badi hai. Chhoti photo chunein.")
+            throw AssistantException("The photo is too large. Choose a smaller photo.")
         }
         val path = "assistant_media/$uid/${UUID.randomUUID()}/source.jpg"
         media.uploadBytes(path, bytes, "image/jpeg")
@@ -115,7 +115,7 @@ class AssistantRepository(
             .call(hashMapOf<String, Any>("text" to text, "mode" to mode))
             .await()
         return (result.getData() as? Map<*, *>)?.get("reply") as? String
-            ?: throw AssistantException("AI ka jawab nahi mila. Dobara try karein.")
+            ?: throw AssistantException("No answer from the AI. Try again.")
     }
 
     /**
@@ -127,7 +127,7 @@ class AssistantRepository(
         if (!targetLanguage.isNullOrBlank()) payload["targetLanguage"] = targetLanguage
         val result = functions.getHttpsCallable("chatHelp").call(payload).await()
         val out = (result.getData() as? Map<*, *>)?.get("text") as? String
-            ?: throw AssistantException("AI ka jawab nahi mila. Dobara try karein.")
+            ?: throw AssistantException("No answer from the AI. Try again.")
         return out
     }
 
@@ -145,26 +145,26 @@ class AssistantRepository(
     )
 }
 
-/** Turns an error from the assistant into a short Hinglish line. Never shows raw server text. */
+/** Turns an error from the assistant into a short English line. Never shows raw server text. */
 fun assistantError(e: Throwable): String {
     if (e is CancellationException) throw e
     if (e is AssistantException) return e.message.orEmpty()
     if (e is FirebaseFunctionsException) {
         return when (e.code) {
             FirebaseFunctionsException.Code.FAILED_PRECONDITION ->
-                "AI abhi set up nahi hai. Owner ko AI key set karni hogi."
+                "The AI is not set up yet. The app owner needs to add the AI key."
             FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED ->
                 if (e.message?.contains("Daily limit") == true) {
-                    "Aaj ki limit poori ho gayi. Kal phir try karein."
+                    "Today's limit has been reached. Try again tomorrow."
                 } else {
-                    "AI abhi busy hai. Ek minute baad try karein."
+                    "The AI is busy right now. Try again in a minute."
                 }
-            FirebaseFunctionsException.Code.UNAUTHENTICATED -> "Pehle sign in karein."
-            FirebaseFunctionsException.Code.PERMISSION_DENIED -> "Aapko ye karne ki permission nahi hai."
-            FirebaseFunctionsException.Code.NOT_FOUND -> "Photo nahi mili. Dobara upload karein."
-            FirebaseFunctionsException.Code.INVALID_ARGUMENT -> "Ye request sahi nahi hai. Text ya photo check karein."
-            FirebaseFunctionsException.Code.UNAVAILABLE -> "AI abhi jawab nahi de paya. Dobara try karein."
-            else -> "AI abhi jawab nahi de paya. Dobara try karein."
+            FirebaseFunctionsException.Code.UNAUTHENTICATED -> "Please sign in first."
+            FirebaseFunctionsException.Code.PERMISSION_DENIED -> "You do not have permission to do this."
+            FirebaseFunctionsException.Code.NOT_FOUND -> "Photo not found. Upload it again."
+            FirebaseFunctionsException.Code.INVALID_ARGUMENT -> "This request is not valid. Check the text or photo."
+            FirebaseFunctionsException.Code.UNAVAILABLE -> "The AI could not answer right now. Try again."
+            else -> "The AI could not answer right now. Try again."
         }
     }
     return friendlyError(e)

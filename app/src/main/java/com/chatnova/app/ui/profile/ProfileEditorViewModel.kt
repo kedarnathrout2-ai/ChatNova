@@ -74,7 +74,7 @@ class ProfileEditorViewModel(
 
         val name = current.fullName.trim()
         if (name.isEmpty()) {
-            _state.update { it.copy(error = "Apna naam daalein") }
+            _state.update { it.copy(error = "Enter your name") }
             return
         }
         val username = when (val checked = UsernameValidation.validate(current.username)) {
@@ -95,7 +95,7 @@ class ProfileEditorViewModel(
                         ImageUtils.compressForProfile(appContext, picked)
                     }
                     if (jpeg == null) {
-                        _state.update { it.copy(busy = false, error = "Ye photo nahi khul rahi. Dusri photo chuniye.") }
+                        _state.update { it.copy(busy = false, error = "This photo cannot be opened. Choose another photo.") }
                         return@launch
                     }
                     newPhotoUrl = repos.users.uploadProfilePhoto(uid, jpeg)
@@ -112,7 +112,7 @@ class ProfileEditorViewModel(
                 when (result) {
                     SaveResult.Saved -> _state.update { it.copy(busy = false, saved = true, pickedPhoto = null) }
                     SaveResult.UsernameTaken -> _state.update {
-                        it.copy(busy = false, usernameError = "Ye username le liya gaya hai. Koi aur chuniye.")
+                        it.copy(busy = false, usernameError = "This username is taken. Choose another one.")
                     }
                     is SaveResult.Failed -> _state.update { it.copy(busy = false, error = result.message) }
                 }

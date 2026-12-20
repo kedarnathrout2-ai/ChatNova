@@ -47,8 +47,8 @@ object StoryRules {
     /** Returns an error line, or null when the text may be posted. Used for text stories and captions. */
     fun checkText(text: String, required: Boolean): String? {
         val trimmed = text.trim()
-        if (required && trimmed.isEmpty()) return "Kuch likhiye, phir post karein."
-        if (trimmed.length > MAX_TEXT) return "Text $MAX_TEXT akshar tak ho sakta hai."
+        if (required && trimmed.isEmpty()) return "Write something, then post."
+        if (trimmed.length > MAX_TEXT) return "Text can be up to $MAX_TEXT characters."
         return null
     }
 }

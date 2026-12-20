@@ -99,7 +99,7 @@ fun AssistantScreen(
                 title = { Text("ChatNova AI") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wapas")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
             )
@@ -122,12 +122,12 @@ fun AssistantScreen(
                         },
                         enabled = !state.sending,
                     ) {
-                        Text(if (pickedUri == null) "Photo chunein" else "Doosri photo chunein")
+                        Text(if (pickedUri == null) "Choose photo" else "Choose another photo")
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = consent, onCheckedChange = { consent = it })
                         Text(
-                            text = "Ye meri photo hai, ya mujhe ise edit karne ki permission hai.",
+                            text = "This is my photo, or I have permission to edit it.",
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.weight(1f),
                         )
@@ -140,8 +140,8 @@ fun AssistantScreen(
                         modifier = Modifier.weight(1f),
                         placeholder = {
                             Text(
-                                if (editMode) "Kya badalna hai? (jaise: background blue karo)"
-                                else "Kuch bhi poochhein, kisi bhi bhasha mein",
+                                if (editMode) "What should change? (for example: make the background blue)"
+                                else "Ask anything",
                             )
                         },
                         maxLines = 4,
@@ -160,7 +160,7 @@ fun AssistantScreen(
                         },
                         enabled = canSend,
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Bhejiye")
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send")
                     }
                 }
             }
@@ -168,8 +168,8 @@ fun AssistantScreen(
     ) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
             Text(
-                text = "AI ke jawab galat ho sakte hain. Zaroori baat ko doosre source se check karein. " +
-                    "Ye ek AI assistant hai, insaan nahi.",
+                text = "AI answers can be wrong. Check important things with another source. " +
+                    "This is an AI assistant, not a person.",
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
@@ -184,8 +184,8 @@ fun AssistantScreen(
                 ) { CircularProgressIndicator() }
                 state.messages.isEmpty() -> EmptyState(
                     icon = Icons.Filled.AutoAwesome,
-                    title = "Kuch bhi poochhein",
-                    body = "Kisi bhi bhasha mein sawal likhein, ya photo edit karwayein.",
+                    title = "Ask anything",
+                    body = "Type your question, or ask for a photo edit.",
                 )
                 else -> LazyColumn(
                     state = listState,
@@ -249,7 +249,7 @@ private fun AssistantImage(repo: AssistantRepository, storagePath: String) {
             CircularProgressIndicator()
         }
         null -> Text(
-            text = "Photo abhi load nahi hui. Thodi der baad dekhein.",
+            text = "The photo did not load yet. Check again in a moment.",
             style = MaterialTheme.typography.bodyMedium,
         )
         else -> AsyncImage(

@@ -108,11 +108,11 @@ class ChannelsViewModel(
         val cleanName = name.trim()
         val cleanDescription = description.trim()
         if (cleanName.isEmpty() || cleanName.length > NAME_MAX) {
-            _state.update { it.copy(error = "Channel ka naam 1 se $NAME_MAX letters mein likhiye.") }
+            _state.update { it.copy(error = "Enter a channel name of 1 to $NAME_MAX letters.") }
             return
         }
         if (cleanDescription.length > DESCRIPTION_MAX) {
-            _state.update { it.copy(error = "Description $DESCRIPTION_MAX letters se kam rakhiye.") }
+            _state.update { it.copy(error = "Keep the description under $DESCRIPTION_MAX letters.") }
             return
         }
         action(success = { id -> onCreated(id) }) { repo.createChannel(myUid, cleanName, cleanDescription) }
@@ -122,7 +122,7 @@ class ChannelsViewModel(
     fun join(channelId: String, onJoined: (String) -> Unit) {
         val id = channelId.trim()
         if (id.isEmpty()) {
-            _state.update { it.copy(error = "Channel ID likhiye.") }
+            _state.update { it.copy(error = "Enter a channel ID.") }
             return
         }
         action(success = { onJoined(id) }) { repo.join(myUid, id) }
@@ -139,7 +139,7 @@ class ChannelsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ChannelNotFoundException) {
-                _state.update { it.copy(busy = false, error = "Ye channel nahi mila. ID dobara check karein.") }
+                _state.update { it.copy(busy = false, error = "Channel not found. Check the ID and try again.") }
             } catch (e: Exception) {
                 _state.update { it.copy(busy = false, error = friendlyError(e)) }
             }
@@ -220,12 +220,12 @@ class ChannelViewModel(
     fun post() {
         val channel = _state.value.channel ?: return
         if (channel.ownerUid != myUid) {
-            _state.update { it.copy(error = "Sirf channel owner post kar sakta hai.") }
+            _state.update { it.copy(error = "Only the channel owner can post.") }
             return
         }
         val text = _state.value.input.trim()
         if (text.isEmpty() || text.length > POST_MAX) {
-            _state.update { it.copy(error = "Post 1 se $POST_MAX letters ka hona chahiye.") }
+            _state.update { it.copy(error = "A post must be 1 to $POST_MAX letters long.") }
             return
         }
         action(success = { _state.update { it.copy(input = "") } }) { repo.post(channelId, myUid, text) }
@@ -235,7 +235,7 @@ class ChannelViewModel(
 
     fun leave() {
         if (_state.value.channel?.ownerUid == myUid) {
-            _state.update { it.copy(error = "Owner channel chhod nahi sakta.") }
+            _state.update { it.copy(error = "The owner cannot leave the channel.") }
             return
         }
         action(success = {}) { repo.leave(myUid, channelId) }
@@ -258,7 +258,7 @@ class ChannelViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ChannelNotFoundException) {
-                _state.update { it.copy(busy = false, error = "Ye channel nahi mila.") }
+                _state.update { it.copy(busy = false, error = "Channel not found.") }
             } catch (e: Exception) {
                 _state.update { it.copy(busy = false, error = friendlyError(e)) }
             }
@@ -295,7 +295,7 @@ fun ChannelsListScreen(
                 title = { Text("Channels") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wapas")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
             )
@@ -310,12 +310,12 @@ fun ChannelsListScreen(
         ) {
             item {
                 Text(
-                    text = "Channel mein sirf owner post karta hai. Subscribers padh sakte hain aur reaction de sakte hain. Channel public list mein nahi hai, sirf ID se milta hai.",
+                    text = "Only the owner posts in a channel. Subscribers can read posts and react. Channels are not in a public list; you find them only by ID.",
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Spacer(Modifier.height(8.dp))
                 Button(onClick = { showCreate = true }, enabled = !state.busy) {
-                    Text("Naya channel banaiye")
+                    Text("Create a new channel")
                 }
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
@@ -329,7 +329,7 @@ fun ChannelsListScreen(
                     onClick = { vm.join(joinId) { id -> onOpenChannel(id) } },
                     enabled = joinId.isNotBlank() && !state.busy,
                 ) {
-                    Text("ID se join karein")
+                    Text("Join by ID")
                 }
                 ErrorLine(text = state.error)
             }
@@ -339,8 +339,8 @@ fun ChannelsListScreen(
                 item {
                     EmptyState(
                         icon = Icons.Filled.Notifications,
-                        title = "Abhi koi channel nahi",
-                        body = "Naya channel banaiye, ya kisi owner se Channel ID lekar join karein.",
+                        title = "No channels yet",
+                        body = "Create a new channel, or ask an owner for the channel ID and join.",
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -361,13 +361,13 @@ fun ChannelsListScreen(
         var description by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showCreate = false },
-            title = { Text("Naya channel") },
+            title = { Text("New channel") },
             text = {
                 Column {
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it.take(NAME_MAX + 1) },
-                        label = { Text("Naam (1 se $NAME_MAX letters)") },
+                        label = { Text("Name (1 to $NAME_MAX letters)") },
                         singleLine = true,
                     )
                     Spacer(Modifier.height(8.dp))
@@ -406,12 +406,12 @@ private fun ChannelRow(channel: Channel, isOwner: Boolean, onClick: () -> Unit) 
             Text(text = channel.name, style = MaterialTheme.typography.titleMedium)
         }
         Text(
-            text = "Subscribers: ${channel.subscriberCount}" + if (isOwner) " | Aap owner hain" else "",
+            text = "Subscribers: ${channel.subscriberCount}" + if (isOwner) " | You are the owner" else "",
             style = MaterialTheme.typography.bodySmall,
         )
         if (isOwner) {
             Text(
-                text = "Channel ID (doosron ko dene ke liye): ${channel.id}",
+                text = "Channel ID (to share with others): ${channel.id}",
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -442,7 +442,7 @@ fun ChannelScreen(
                 title = { Text(channel?.name ?: "Channel") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wapas")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
             )
@@ -457,21 +457,21 @@ fun ChannelScreen(
                 state.loading -> FullScreenLoading()
                 state.missing || channel == null -> EmptyState(
                     icon = Icons.Filled.Notifications,
-                    title = "Channel nahi mila",
-                    body = "ID check karein. Ho sakta hai channel hata diya gaya ho.",
+                    title = "Channel not found",
+                    body = "Check the ID. The channel may have been removed.",
                     modifier = Modifier.fillMaxSize(),
                 )
                 else -> Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
                     Text(
-                        text = channel.description.ifEmpty { "Is channel ki koi description nahi hai." },
+                        text = channel.description.ifEmpty { "This channel has no description." },
                         style = MaterialTheme.typography.bodyLarge,
                     )
                     Text(text = "Subscribers: ${channel.subscriberCount}", style = MaterialTheme.typography.bodySmall)
                     Text(
                         text = when {
-                            isOwner -> "Aap is channel ke owner hain. Post yahin likhiye."
-                            state.subscribed -> "Aap subscribe hain. Sirf owner post karta hai."
-                            else -> "Posts dekhne ke liye join karein."
+                            isOwner -> "You own this channel. Write your post here."
+                            state.subscribed -> "You are subscribed. Only the owner can post."
+                            else -> "Join to see posts."
                         },
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -484,9 +484,9 @@ fun ChannelScreen(
                     if (!isOwner) {
                         Row(modifier = Modifier.padding(top = 4.dp)) {
                             if (state.subscribed) {
-                                OutlinedButton(onClick = vm::leave, enabled = !state.busy) { Text("Chhod dein") }
+                                OutlinedButton(onClick = vm::leave, enabled = !state.busy) { Text("Leave") }
                             } else {
-                                Button(onClick = vm::join, enabled = !state.busy) { Text("Join karein") }
+                                Button(onClick = vm::join, enabled = !state.busy) { Text("Join") }
                             }
                         }
                     }
@@ -518,7 +518,7 @@ fun ChannelScreen(
                             OutlinedTextField(
                                 value = state.input,
                                 onValueChange = vm::onInputChange,
-                                placeholder = { Text("Post likhiye") },
+                                placeholder = { Text("Write a post") },
                                 modifier = Modifier.weight(1f),
                                 maxLines = 4,
                             )
@@ -526,7 +526,7 @@ fun ChannelScreen(
                                 onClick = vm::post,
                                 enabled = state.input.isNotBlank() && !state.busy,
                             ) {
-                                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Post bhejiye")
+                                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send post")
                             }
                         }
                     }

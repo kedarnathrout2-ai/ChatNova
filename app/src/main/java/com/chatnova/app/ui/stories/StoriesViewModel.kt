@@ -223,7 +223,7 @@ class StoriesViewModel(
             return
         }
         if (!StoryRules.canReply(story.ownerUid, myUid, friends.contains(story.ownerUid))) {
-            onDone("Reply sirf friends ko bhej sakte hain.")
+            onDone("Replies can only be sent to friends.")
             return
         }
         viewModelScope.launch {
@@ -287,8 +287,8 @@ class StoriesViewModel(
 fun storyAgeLabel(createdAtMs: Long, nowMs: Long): String {
     val minutes = ((nowMs - createdAtMs) / 60_000L).coerceAtLeast(0L)
     return when {
-        minutes < 1L -> "Abhi abhi"
-        minutes < 60L -> "$minutes min pehle"
-        else -> "${minutes / 60L} ghante pehle"
+        minutes < 1L -> "Just now"
+        minutes < 60L -> "$minutes min ago"
+        else -> "${minutes / 60L} hr ago"
     }
 }

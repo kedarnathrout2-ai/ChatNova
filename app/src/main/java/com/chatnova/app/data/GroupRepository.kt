@@ -209,15 +209,15 @@ class GroupRepository(
         targets: List<String>,
     ) {
         val uniqueTargets = targets.distinct()
-        if (uniqueTargets.isEmpty()) throw IllegalArgumentException("Pehle kisi friend ko chuniye.")
+        if (uniqueTargets.isEmpty()) throw IllegalArgumentException("Choose a friend first.")
         if (currentMembers.size + uniqueTargets.size > GroupRules.MAX_MEMBERS) {
-            throw IllegalStateException("Group mein ${GroupRules.MAX_MEMBERS} log tak ho sakte hain.")
+            throw IllegalStateException("A group can have up to ${GroupRules.MAX_MEMBERS} people.")
         }
         for (uid in uniqueTargets) {
             if (!GroupRules.canAddMember(actorRole, uid, myUid, currentMembers)) {
-                throw IllegalStateException("Ye person group mein add nahi ho sakta.")
+                throw IllegalStateException("This person cannot be added to the group.")
             }
-            if (uid !in friendUids) throw IllegalStateException("Sirf friends ko group mein add kar sakte hain.")
+            if (uid !in friendUids) throw IllegalStateException("You can only add friends to a group.")
         }
         val groupRef = groups.document(groupId)
         val batch = db.batch()
@@ -330,8 +330,8 @@ class GroupRepository(
     /** A text message to the group. Plain text only, 1 to 4000 characters. */
     suspend fun sendText(groupId: String, myUid: String, text: String) {
         val trimmed = text.trim()
-        if (trimmed.isEmpty()) throw IllegalArgumentException("Message khali nahi ho sakta.")
-        if (trimmed.length > MAX_TEXT) throw IllegalArgumentException("Message $MAX_TEXT akshar tak ho sakta hai.")
+        if (trimmed.isEmpty()) throw IllegalArgumentException("The message cannot be empty.")
+        if (trimmed.length > MAX_TEXT) throw IllegalArgumentException("The message can be up to $MAX_TEXT characters.")
         writeMessage(groupId, newMessageId(groupId), myUid, mapOf("text" to trimmed))
     }
 
@@ -412,8 +412,8 @@ class GroupRepository(
         const val MESSAGE_LIMIT = 300L
         const val MAX_TEXT = 4000
         private const val DELETE_CHUNK = 200
-        private const val NOT_ADMIN = "Sirf admin ye kar sakte hain."
-        private const val LAST_ADMIN = "Group chhodne se pehle kisi aur ko admin banaiye."
+        private const val NOT_ADMIN = "Only admins can do this."
+        private const val LAST_ADMIN = "Make someone else an admin before leaving the group."
 
         /** Membership entries use "<uid>_<groupId>", the same id the rules check. */
         fun membershipId(uid: String, groupId: String): String = "${uid}_$groupId"

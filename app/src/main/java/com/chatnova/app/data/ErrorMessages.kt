@@ -12,22 +12,22 @@ import com.google.firebase.storage.StorageException
  * anything from error links never reach the screen.
  */
 fun friendlyError(e: Throwable): String = when (e) {
-    is FirebaseAuthInvalidCredentialsException -> "Code galat hai. Dobara check karein."
-    is FirebaseTooManyRequestsException -> "Bahut zyada koshish ho gayi. Thodi der baad try karein."
-    is FirebaseNetworkException -> "Internet connection check karein aur dobara try karein."
-    is FirebaseAuthInvalidUserException -> "Ye account ab available nahi hai."
+    is FirebaseAuthInvalidCredentialsException -> "That code is wrong. Check it and try again."
+    is FirebaseTooManyRequestsException -> "Too many attempts. Try again later."
+    is FirebaseNetworkException -> "Check your internet connection and try again."
+    is FirebaseAuthInvalidUserException -> "This account is no longer available."
     is FirebaseFirestoreException -> when (e.code) {
-        FirebaseFirestoreException.Code.PERMISSION_DENIED -> "Aapko ye karne ki permission nahi hai."
-        FirebaseFirestoreException.Code.UNAVAILABLE -> "Server se connect nahi ho paya. Internet check karein."
-        else -> "Data save ya load nahi ho paya. Dobara try karein."
+        FirebaseFirestoreException.Code.PERMISSION_DENIED -> "You do not have permission to do this."
+        FirebaseFirestoreException.Code.UNAVAILABLE -> "Could not connect to the server. Check your internet connection."
+        else -> "Could not save or load the data. Try again."
     }
     is StorageException -> when (e.errorCode) {
-        StorageException.ERROR_NOT_AUTHORIZED -> "Aapko ye file bhejne ki permission nahi hai."
-        StorageException.ERROR_QUOTA_EXCEEDED -> "Storage ki limit poori ho gayi hai. Baad mein try karein."
+        StorageException.ERROR_NOT_AUTHORIZED -> "You do not have permission to send this file."
+        StorageException.ERROR_QUOTA_EXCEEDED -> "Storage limit reached. Try again later."
         StorageException.ERROR_RETRY_LIMIT_EXCEEDED, StorageException.ERROR_NOT_AUTHENTICATED ->
-            "File upload nahi ho paya. Internet check karein aur dobara try karein."
-        else -> "File upload nahi ho paya. Dobara try karein."
+            "The file could not be uploaded. Check your internet connection and try again."
+        else -> "The file could not be uploaded. Try again."
     }
-    is IllegalArgumentException -> "Ye file bheji nahi ja sakti. Size ya type check karein."
-    else -> "Kuch gadbad ho gayi. Thodi der baad dobara try karein."
+    is IllegalArgumentException -> "This file cannot be sent. Check its size or type."
+    else -> "Something went wrong. Try again in a little while."
 }

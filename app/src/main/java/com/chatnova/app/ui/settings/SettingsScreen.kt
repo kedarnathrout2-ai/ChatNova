@@ -65,7 +65,7 @@ fun SettingsScreen(
                 title = { Text("Settings") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wapas")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
             )
@@ -79,7 +79,7 @@ fun SettingsScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             SectionHeader("Account")
-            SettingsRow(label = "Profile edit karein", onClick = onEditProfile)
+            SettingsRow(label = "Edit profile", onClick = onEditProfile)
 
             SectionHeader("Privacy")
             if (phone != null) {
@@ -89,13 +89,13 @@ fun SettingsScreen(
             SettingsRow(label = "Blocked users", onClick = onOpenBlocked)
 
             SectionHeader("Theme")
-            ThemeOption(label = "Phone ke hisaab se", mode = ThemeMode.SYSTEM, selected = current == ThemeMode.SYSTEM)
+            ThemeOption(label = "Use phone setting", mode = ThemeMode.SYSTEM, selected = current == ThemeMode.SYSTEM)
             ThemeOption(label = "Light", mode = ThemeMode.LIGHT, selected = current == ThemeMode.LIGHT)
             ThemeOption(label = "Dark", mode = ThemeMode.DARK, selected = current == ThemeMode.DARK)
 
             SectionHeader("About")
             Text(
-                text = "ChatNova. Messages sirf friends ke beech hain. Ye chat end-to-end encrypted nahi hai.",
+                text = "ChatNova. Messages are only between friends. This chat is not end-to-end encrypted.",
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(vertical = 4.dp),
             )
@@ -106,7 +106,7 @@ fun SettingsScreen(
                 onClick = onSignOut,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Logout karein")
+                Text("Log out")
             }
         }
     }
@@ -134,9 +134,9 @@ private fun PhoneSearchSetting(friends: FriendRepository, uid: String, phone: St
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = "Phone number se dhoondhne dein", style = MaterialTheme.typography.bodyLarge)
+            Text(text = "Allow search by phone number", style = MaterialTheme.typography.bodyLarge)
             Text(
-                text = "On karne par dusre log aapka number daal kar aapko dhoondh sakenge. Number kisi ko dikhaya nahi jaayega.",
+                text = "When this is on, others can find you by entering your number. Your number is not shown to anyone.",
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -153,7 +153,7 @@ private fun PhoneSearchSetting(friends: FriendRepository, uid: String, phone: St
                         if (saved) {
                             enabled = wanted
                         } else {
-                            error = "Ye number abhi kisi aur account par hai, isliye setting badli nahi ja saki."
+                            error = "This number is already used by another account, so the setting could not be changed."
                         }
                     } catch (e: CancellationException) {
                         throw e
@@ -185,9 +185,9 @@ private fun LastSeenSetting(users: UserRepository, uid: String) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = "Last seen dikhayein", style = MaterialTheme.typography.bodyLarge)
+            Text(text = "Show last seen", style = MaterialTheme.typography.bodyLarge)
             Text(
-                text = "Band karne par dusre log aapka aakhri baar app kholne ka time nahi dekh payenge. Online status phir bhi dikhega jab aap active honge.",
+                text = "When this is off, others cannot see when you last opened the app. Your online status will still show when you are active.",
                 style = MaterialTheme.typography.bodySmall,
             )
         }

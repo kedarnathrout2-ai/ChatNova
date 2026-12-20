@@ -153,7 +153,7 @@ class FriendsViewModel(
     fun searchUsername(raw: String) {
         val q = raw.trim().lowercase()
         if (q.length < MIN_USERNAME_QUERY) {
-            _state.update { it.copy(error = "Kam se kam 2 letters likhein.") }
+            _state.update { it.copy(error = "Type at least 2 letters.") }
             return
         }
         viewModelScope.launch {
@@ -181,7 +181,7 @@ class FriendsViewModel(
                         PhoneResult.Found(found)
                     } else {
                         PhoneResult.Message(
-                            "Is number se koi user nahi mila. Ho sakta hai unhone phone se dhoondhne ki ijazat na di ho.",
+                            "No user found with this number. They may not have allowed phone search.",
                         )
                     }
                     _state.update { it.copy(phoneResult = result) }

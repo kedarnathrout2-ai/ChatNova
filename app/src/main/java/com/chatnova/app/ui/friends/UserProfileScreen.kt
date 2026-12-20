@@ -54,29 +54,29 @@ import com.chatnova.app.ui.components.ProfileAvatar
 data class ReportReason(val code: String, val label: String)
 
 val REPORT_REASONS = listOf(
-    ReportReason("spam", "Spam ya fake account"),
-    ReportReason("harassment", "Dhamki ya pareshan karna"),
-    ReportReason("hate", "Gaali ya nafrat wali baat"),
-    ReportReason("inappropriate", "Galat ya aapatti wala content"),
-    ReportReason("other", "Kuch aur"),
+    ReportReason("spam", "Spam or fake account"),
+    ReportReason("harassment", "Threats or harassment"),
+    ReportReason("hate", "Abuse or hate speech"),
+    ReportReason("inappropriate", "Inappropriate content"),
+    ReportReason("other", "Something else"),
 )
 
 private fun actionLabel(action: FriendAction): String = when (action) {
-    FriendAction.SEND_REQUEST -> "Friend request bhejiye"
-    FriendAction.CANCEL_REQUEST -> "Request wapas lijiye"
-    FriendAction.ACCEPT -> "Accept karein"
-    FriendAction.REJECT -> "Reject karein"
-    FriendAction.REMOVE -> "Friend hatayein"
-    FriendAction.BLOCK -> "Block karein"
-    FriendAction.UNBLOCK -> "Unblock karein"
+    FriendAction.SEND_REQUEST -> "Send friend request"
+    FriendAction.CANCEL_REQUEST -> "Withdraw request"
+    FriendAction.ACCEPT -> "Accept"
+    FriendAction.REJECT -> "Reject"
+    FriendAction.REMOVE -> "Remove friend"
+    FriendAction.BLOCK -> "Block"
+    FriendAction.UNBLOCK -> "Unblock"
 }
 
 private fun relationText(state: RelationState): String = when (state) {
-    RelationState.NONE -> "Aap abhi friends nahi hain."
-    RelationState.OUTGOING_REQUEST -> "Aapki friend request bheji ja chuki hai."
-    RelationState.INCOMING_REQUEST -> "Is user ne aapko friend request bheji hai."
-    RelationState.FRIENDS -> "Aap friends hain."
-    RelationState.BLOCKED -> "Aapne is user ko block kiya hai."
+    RelationState.NONE -> "You are not friends yet."
+    RelationState.OUTGOING_REQUEST -> "Your friend request has been sent."
+    RelationState.INCOMING_REQUEST -> "This user sent you a friend request."
+    RelationState.FRIENDS -> "You are friends."
+    RelationState.BLOCKED -> "You have blocked this user."
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -103,7 +103,7 @@ fun UserProfileScreen(
                 title = { Text(state.profile?.fullName ?: "Profile") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wapas")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
             )
@@ -113,8 +113,8 @@ fun UserProfileScreen(
             state.loading -> FullScreenLoading()
             state.profile == null -> EmptyState(
                 icon = Icons.Filled.Person,
-                title = "Profile nahi mili",
-                body = state.error ?: "Ye user ab available nahi hai.",
+                title = "Profile not found",
+                body = state.error ?: "This user is no longer available.",
                 modifier = Modifier.padding(padding),
             )
             else -> {
@@ -160,7 +160,7 @@ fun UserProfileScreen(
                             onClick = { onOpenChat(peerUid) },
                             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                         ) {
-                            Text("Message karein")
+                            Text("Message")
                         }
                     }
                     actions.forEach { action ->
@@ -180,7 +180,7 @@ fun UserProfileScreen(
                         enabled = !state.busy,
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     ) {
-                        Text("Report karein")
+                        Text("Report")
                     }
                 }
             }
@@ -194,9 +194,9 @@ fun UserProfileScreen(
             text = {
                 Text(
                     if (action == FriendAction.BLOCK) {
-                        "Block karne par ye user aapko message nahi kar paayega aur friendship bhi hat jaayegi."
+                        "If you block this user, they cannot message you and the friendship will end."
                     } else {
-                        "Kya aap is friend ko hatana chahte hain?"
+                        "Do you want to remove this friend?"
                     },
                 )
             },
@@ -207,7 +207,7 @@ fun UserProfileScreen(
                 }) { Text("Haan") }
             },
             dismissButton = {
-                TextButton(onClick = { confirm = null }) { Text("Nahi") }
+                TextButton(onClick = { confirm = null }) { Text("No") }
             },
         )
     }
@@ -233,7 +233,7 @@ private fun ReportDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Report karein") },
+        title = { Text("Report") },
         text = {
             Column {
                 REPORT_REASONS.forEach { reason ->
@@ -253,7 +253,7 @@ private fun ReportDialog(
                 OutlinedTextField(
                     value = details,
                     onValueChange = { details = it.take(MAX_DETAILS) },
-                    label = { Text("Kuch aur batana chahein (zaroori nahi)") },
+                    label = { Text("Tell us more (optional)") },
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
             }
@@ -261,10 +261,10 @@ private fun ReportDialog(
         confirmButton = {
             TextButton(onClick = {
                 onSubmit(REPORT_REASONS.first { it.code == selected }, details.trim())
-            }) { Text("Report bhejiye") }
+            }) { Text("Send report") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Rehne dein") }
+            TextButton(onClick = onDismiss) { Text("Cancel") }
         },
     )
 }

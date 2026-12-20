@@ -86,7 +86,7 @@ fun ContactsScreen(
                 title = { Text("Contacts") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wapas")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
             )
@@ -100,9 +100,9 @@ fun ContactsScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
-                Text("Contact add karein", style = MaterialTheme.typography.titleMedium)
+                Text("Add a contact", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    text = "Username ya phone se dhoondhiye. Add karne par friend request jaati hai, jise saamne wala accept kare tab hi dono friend honge.",
+                    text = "Search by username or phone. Adding someone sends a friend request. You become friends only when they accept it.",
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Spacer(Modifier.height(8.dp))
@@ -117,13 +117,13 @@ fun ContactsScreen(
                     OutlinedButton(
                         onClick = { vm.searchUsername(username) },
                         enabled = username.isNotBlank() && !state.searching,
-                    ) { Text("Username se dhoondhein") }
+                    ) { Text("Search by username") }
                 }
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = phone,
                     onValueChange = { phone = it },
-                    label = { Text("Phone number (+$dialCode ke saath ya bina)") },
+                    label = { Text("Phone number (with or without +$dialCode)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -131,7 +131,7 @@ fun ContactsScreen(
                     OutlinedButton(
                         onClick = { vm.searchPhone(phone, dialCode) },
                         enabled = phone.isNotBlank() && state.phoneResult !is PhoneResult.Searching,
-                    ) { Text("Phone se dhoondhein") }
+                    ) { Text("Search by phone") }
                 }
                 if (state.searching || state.phoneResult is PhoneResult.Searching) {
                     CircularProgressIndicator()
@@ -152,7 +152,7 @@ fun ContactsScreen(
                 }
                 if (state.usernameSearched && state.usernameResults.isEmpty()) {
                     Text(
-                        text = "Is username ka koi user nahi mila.",
+                        text = "No user found with this username.",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -168,7 +168,7 @@ fun ContactsScreen(
             }
             item {
                 Spacer(Modifier.height(12.dp))
-                Text("Aapke friends", style = MaterialTheme.typography.titleMedium)
+                Text("Your friends", style = MaterialTheme.typography.titleMedium)
             }
             if (state.loading) {
                 item { CircularProgressIndicator() }
@@ -176,8 +176,8 @@ fun ContactsScreen(
                 item {
                     EmptyState(
                         icon = Icons.Filled.Person,
-                        title = "Abhi koi friend nahi",
-                        body = "Upar username ya phone se kisi ko dhoondhiye aur friend request bhejiye.",
+                        title = "No friends yet",
+                        body = "Search for someone above by username or phone and send a friend request.",
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -223,14 +223,14 @@ private fun AddRow(
         }
         when (status) {
             AddStatus.Friend -> Text("Friend", style = MaterialTheme.typography.labelMedium)
-            AddStatus.Sent -> Text("Request bheji ja chuki hai", style = MaterialTheme.typography.labelMedium)
+            AddStatus.Sent -> Text("Request already sent", style = MaterialTheme.typography.labelMedium)
             AddStatus.Incoming -> Text(
-                "Unki request aayi hai. Friends screen par accept karein.",
+                "They have sent you a request. Accept it on the Friends screen.",
                 style = MaterialTheme.typography.labelMedium,
             )
-            AddStatus.Blocked -> Text("Block hai", style = MaterialTheme.typography.labelMedium)
+            AddStatus.Blocked -> Text("Blocked", style = MaterialTheme.typography.labelMedium)
             AddStatus.CanAdd -> Button(onClick = onAdd, enabled = !busy) {
-                Text("Friend request bhejein")
+                Text("Send friend request")
             }
         }
     }

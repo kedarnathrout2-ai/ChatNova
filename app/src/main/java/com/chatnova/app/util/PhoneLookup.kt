@@ -26,7 +26,7 @@ object PhoneLookup {
         if (trimmed.startsWith("+")) {
             val digits = trimmed.filter { it.isDigit() }
             if (digits.length !in MIN_INTERNATIONAL..MAX_INTERNATIONAL || digits.startsWith("0")) {
-                return ValidationResult.Invalid("Number poora likhiye, country code ke saath")
+                return ValidationResult.Invalid("Enter the full number, with the country code")
             }
             return ValidationResult.Valid("+$digits")
         }
