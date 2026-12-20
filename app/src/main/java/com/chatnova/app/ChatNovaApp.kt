@@ -40,6 +40,9 @@ class ChatNovaApp : Application() {
                 channels = ChannelRepository(db),
                 admin = AdminRepository(db, FirebaseAuth.getInstance()),
                 assistant = AssistantRepository(db, FirebaseFunctions.getInstance(), storage, mediaRepo),
+                posts = PostRepository(db, storage),
+                social = SocialRepository(db),
+                funZone = FunZoneRepository(db),
             )
         } else {
             null

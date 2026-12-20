@@ -29,11 +29,12 @@ service cloud.firestore {
     }
 
     function validProfile(d) {
-      return d.keys().hasOnly(['fullName', 'username', 'bio', 'photoUrl', 'updatedAt', 'createdAt', 'lastSeen', 'showLastSeen'])
+      return d.keys().hasOnly(['fullName', 'username', 'bio', 'photoUrl', 'coverUrl', 'updatedAt', 'createdAt', 'lastSeen', 'showLastSeen'])
         && d.fullName is string && d.fullName.size() >= 1 && d.fullName.size() <= 50
         && validUsername(d.username)
         && d.bio is string && d.bio.size() <= 150
         && (!('photoUrl' in d) || d.photoUrl is string)
+        && (!('coverUrl' in d) || (d.coverUrl is string && d.coverUrl.size() <= 2048))
         && (!('lastSeen' in d) || d.lastSeen is timestamp)
         && (!('showLastSeen' in d) || d.showLastSeen is bool);
     }
@@ -153,7 +154,8 @@ service cloud.firestore {
       allow read, delete: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn()
         && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['phone', 'fcmTokens', 'phoneDiscoverable', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['phone', 'fcmTokens', 'phoneDiscoverable', 'notifPrefs', 'updatedAt'])
+        && (!('notifPrefs' in request.resource.data) || request.resource.data.notifPrefs is map)
         && (!('phone' in request.resource.data) || request.resource.data.phone is string)
         && (!('fcmTokens' in request.resource.data) || request.resource.data.fcmTokens is list)
         && (!('phoneDiscoverable' in request.resource.data) || request.resource.data.phoneDiscoverable is bool);
@@ -636,6 +638,155 @@ service cloud.firestore {
         && request.resource.data.text.size() <= 2000
         && request.resource.data.createdAt == request.time;
       allow update, delete: if false;
+    }
+
+    // ---- Stage 1: home feed, follows, notifications, Fun Zone ----
+
+    // Posts. Signed-in users read posts. Only the author edits text and hashtags.
+    // Like and comment counts are changed by other signed-in users, one step at a time.
+    match /posts/{postId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['authorUid', 'text', 'imageUrl', 'storagePath', 'hashtags', 'createdAt', 'likeCount', 'commentCount', 'editedAt'])
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.text is string && request.resource.data.text.size() <= 500
+        && (request.resource.data.text.size() >= 1 || ('imageUrl' in request.resource.data))
+        && (!('imageUrl' in request.resource.data) || (request.resource.data.imageUrl is string && request.resource.data.imageUrl.size() <= 2048))
+        && (!('storagePath' in request.resource.data) || (request.resource.data.storagePath is string && request.resource.data.storagePath.size() <= 512))
+        && request.resource.data.hashtags is list && request.resource.data.hashtags.size() <= 10
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.likeCount == 0
+        && request.resource.data.commentCount == 0;
+      allow update: if signedIn() && (
+          (request.auth.uid == resource.data.authorUid
+            && request.resource.data.authorUid == resource.data.authorUid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'hashtags', 'editedAt'])
+            && request.resource.data.text is string && request.resource.data.text.size() <= 500
+            && request.resource.data.hashtags.size() <= 10)
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount'])
+            && (request.resource.data.likeCount == resource.data.likeCount + 1 || request.resource.data.likeCount == resource.data.likeCount - 1)
+            && request.resource.data.likeCount >= 0)
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['commentCount'])
+            && (request.resource.data.commentCount == resource.data.commentCount + 1 || request.resource.data.commentCount == resource.data.commentCount - 1)
+            && request.resource.data.commentCount >= 0)
+        );
+      allow delete: if signedIn() && request.auth.uid == resource.data.authorUid;
+
+      // One like per user: the document id is the liker's uid.
+      match /likes/{uid} {
+        allow read: if signedIn();
+        allow create: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['createdAt'])
+          && request.resource.data.createdAt == request.time;
+        allow delete: if signedIn() && request.auth.uid == uid;
+        allow update: if false;
+      }
+
+      // One emoji reaction per user. Only the names listed here are allowed.
+      match /reactions/{uid} {
+        allow read: if signedIn();
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['emoji', 'createdAt'])
+          && request.resource.data.emoji in ['love', 'laugh', 'wow', 'sad', 'fire', 'clap']
+          && request.resource.data.createdAt == request.time;
+        allow delete: if signedIn() && request.auth.uid == uid;
+      }
+
+      // Comments. The writer or the post author can delete one.
+      match /comments/{commentId} {
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['authorUid', 'text', 'createdAt'])
+          && request.resource.data.authorUid == request.auth.uid
+          && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 300
+          && request.resource.data.createdAt == request.time;
+        allow delete: if signedIn() && (request.auth.uid == resource.data.authorUid
+          || request.auth.uid == get(/databases/$(database)/documents/posts/$(postId)).data.authorUid);
+        allow update: if false;
+      }
+    }
+
+    // Saved posts. Owner only. The id is "<uid>_<postId>".
+    match /saved_posts/{saveId} {
+      allow read: if signedIn() && (resource == null || resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'postId', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow update: if false;
+    }
+
+    // Follows. The id is "<follower>_<followee>". Nobody can follow someone who blocked them, or the reverse.
+    match /follows/{pairId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['follower', 'followee', 'createdAt'])
+        && request.resource.data.follower == request.auth.uid
+        && request.resource.data.followee is string
+        && request.resource.data.follower != request.resource.data.followee
+        && pairId == request.auth.uid + '_' + request.resource.data.followee
+        && request.resource.data.createdAt == request.time
+        && !blockedEither(request.auth.uid, request.resource.data.followee);
+      allow delete: if signedIn() && resource.data.follower == request.auth.uid;
+      allow update: if false;
+    }
+
+    // Notifications: stored under the recipient. Anyone signed in can add one about themselves acting on someone else.
+    match /notifications/{uid}/items/{notifId} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn()
+        && request.auth.uid != uid
+        && request.resource.data.keys().hasOnly(['fromUid', 'type', 'postId', 'text', 'createdAt', 'read'])
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.type in ['like', 'comment', 'follow', 'reaction']
+        && request.resource.data.text is string && request.resource.data.text.size() <= 120
+        && request.resource.data.read == false
+        && request.resource.data.createdAt == request.time
+        && !blockedEither(uid, request.auth.uid);
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+    }
+
+    // Fun Zone daily play. The id is "<uid>_<day>_<game>". Create only, so one score per game per day.
+    match /daily_plays/{playId} {
+      allow read: if signedIn() && (resource == null || resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'gameId', 'dayKey', 'points', 'correct', 'total', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.points is int && request.resource.data.points >= 0 && request.resource.data.points <= 500
+        && request.resource.data.total is int && request.resource.data.total >= 1 && request.resource.data.total <= 50
+        && request.resource.data.correct is int && request.resource.data.correct >= 0
+        && request.resource.data.correct <= request.resource.data.total
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // Fun Zone totals per member. Owner only. Points are reported by the app, so they are not checked against the games.
+    match /fun_progress/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['totalPoints', 'totalCorrect', 'gamesPlayed', 'perfectRounds', 'streak', 'bestStreak', 'lastPlayDay', 'updatedAt'])
+        && request.resource.data.totalPoints is int && request.resource.data.totalPoints >= 0
+        && request.resource.data.totalCorrect is int && request.resource.data.totalCorrect >= 0
+        && request.resource.data.gamesPlayed is int && request.resource.data.gamesPlayed >= 0
+        && request.resource.data.perfectRounds is int && request.resource.data.perfectRounds >= 0
+        && request.resource.data.streak is int && request.resource.data.streak >= 0 && request.resource.data.streak <= 3650
+        && request.resource.data.bestStreak is int && request.resource.data.bestStreak >= 0 && request.resource.data.bestStreak <= 3650;
+      allow delete: if false;
+    }
+
+    // Weekly leaderboard rows. The id is "<weekKey>_<uid>". Points never go down within a week.
+    match /weekly_scores/{docId} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'weekKey', 'points', 'updatedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.weekKey is string && request.resource.data.weekKey.size() <= 12
+        && request.resource.data.points is int && request.resource.data.points >= 0 && request.resource.data.points <= 1000000
+        && (resource == null || request.resource.data.points >= resource.data.points)
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
     }
 
     match /{document=**} {

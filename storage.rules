@@ -113,6 +113,27 @@ service firebase.storage {
         && request.resource.size <= 10 * 1024 * 1024;
     }
 
+    // Cover photo: cover_pictures/<uid>.jpg. Same rules as the profile photo.
+    match /cover_pictures/{fileName} {
+      allow read: if signedIn();
+      allow write: if signedIn()
+        && fileName == request.auth.uid + '.jpg'
+        && request.resource.size < 3 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if signedIn()
+        && fileName == request.auth.uid + '.jpg';
+    }
+
+    // Home feed photos: post_media/<uid>/<postId>/<file>. Author uploads, up to 5 MB, image only.
+    match /post_media/{uid}/{postId}/{fileName} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.contentType.matches('image/(jpeg|png|webp)')
+        && request.resource.size <= 5 * 1024 * 1024;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }
