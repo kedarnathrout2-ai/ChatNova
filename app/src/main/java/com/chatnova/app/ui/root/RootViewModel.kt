@@ -54,14 +54,16 @@ class RootViewModel(private val repos: Repositories?) : ViewModel() {
         }
     }
 
+    /** Never throws: any failure while reading the session becomes a plain message, not a crash. */
     private suspend fun resolve(r: Repositories, uid: String?): SessionState {
         if (uid == null) return SessionState.SignedOut
-        if (r.auth.emailVerificationPending()) {
-            return SessionState.NeedsVerification(r.auth.currentEmail())
-        }
         return try {
-            val account = r.users.getMyAccount(uid)
-            if (account == null) SessionState.NeedsProfile else SessionState.Ready(account)
+            if (r.auth.emailVerificationPending()) {
+                SessionState.NeedsVerification(r.auth.currentEmail())
+            } else {
+                val account = r.users.getMyAccount(uid)
+                if (account == null) SessionState.NeedsProfile else SessionState.Ready(account)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

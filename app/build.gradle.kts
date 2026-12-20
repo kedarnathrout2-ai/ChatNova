@@ -14,7 +14,9 @@ android {
         applicationId = "com.chatnova.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
+        // Every CI build gets a higher versionCode (the GitHub run number), so an installed build can always be
+        // updated in place by the next one. Local builds without the variable keep 1.
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionName = "0.1.0"
     }
 
