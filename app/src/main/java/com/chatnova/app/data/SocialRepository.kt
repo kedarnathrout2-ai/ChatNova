@@ -44,10 +44,13 @@ class SocialRepository(private val db: FirebaseFirestore) {
         follows.document("${me}_$other").get().await().exists()
 
     suspend fun follow(me: String, other: String): Outcome = try {
-        follows.document("${me}_$other").create(
-            mapOf("follower" to me, "followee" to other, "createdAt" to FieldValue.serverTimestamp()),
-        ).await()
-        notify(other, me, "follow", null, "started following you")
+        // Following twice is harmless: the second tap just finds the follow already there.
+        if (!isFollowing(me, other)) {
+            follows.document("${me}_$other").set(
+                mapOf("follower" to me, "followee" to other, "createdAt" to FieldValue.serverTimestamp()),
+            ).await()
+            notify(other, me, "follow", null, "started following you")
+        }
         Outcome.Ok
     } catch (e: CancellationException) {
         throw e
