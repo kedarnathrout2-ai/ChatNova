@@ -12,4 +12,7 @@ class Repositories(
     val channels: ChannelRepository,
     val admin: AdminRepository,
     val assistant: AssistantRepository,
+    val posts: PostRepository,
+    val social: SocialRepository,
+    val funZone: FunZoneRepository,
 )

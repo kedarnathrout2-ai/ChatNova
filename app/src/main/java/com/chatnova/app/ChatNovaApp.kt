@@ -7,9 +7,12 @@ import com.chatnova.app.data.AuthRepository
 import com.chatnova.app.data.ChannelRepository
 import com.chatnova.app.data.ChatRepository
 import com.chatnova.app.data.FriendRepository
+import com.chatnova.app.data.FunZoneRepository
 import com.chatnova.app.data.GroupRepository
 import com.chatnova.app.data.MediaRepository
+import com.chatnova.app.data.PostRepository
 import com.chatnova.app.data.Repositories
+import com.chatnova.app.data.SocialRepository
 import com.chatnova.app.data.StoryRepository
 import com.google.firebase.storage.FirebaseStorage
 import com.chatnova.app.data.UserRepository
@@ -40,6 +43,9 @@ class ChatNovaApp : Application() {
                 channels = ChannelRepository(db),
                 admin = AdminRepository(db, FirebaseAuth.getInstance()),
                 assistant = AssistantRepository(db, FirebaseFunctions.getInstance(), storage, mediaRepo),
+                posts = PostRepository(db, storage),
+                social = SocialRepository(db),
+                funZone = FunZoneRepository(db),
             )
         } else {
             null

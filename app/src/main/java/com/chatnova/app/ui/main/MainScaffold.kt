@@ -7,9 +7,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Chat
-import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import android.net.Uri
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavType
@@ -48,6 +49,14 @@ import com.chatnova.app.ui.channels.ChannelsListScreen
 import com.chatnova.app.ui.contacts.ContactsScreen
 import com.chatnova.app.ui.friends.FriendsScreen
 import com.chatnova.app.ui.friends.UserProfileScreen
+import com.chatnova.app.ui.funzone.FunZoneHubScreen
+import com.chatnova.app.ui.funzone.GameScreen
+import com.chatnova.app.ui.home.CreatePostScreen
+import com.chatnova.app.ui.home.HomeScreen
+import com.chatnova.app.ui.home.PostDetailScreen
+import com.chatnova.app.ui.home.TagScreen
+import com.chatnova.app.ui.notifications.NotificationsScreen
+import com.chatnova.app.ui.reels.ReelsScreen
 import com.chatnova.app.ui.groups.CreateGroupScreen
 import com.chatnova.app.ui.groups.GroupChatScreen
 import com.chatnova.app.ui.groups.GroupInfoScreen
@@ -82,12 +91,22 @@ object Routes {
     const val CHANNELS = "channels"
     const val CHANNEL = "channel/{channelId}"
     const val ASSISTANT = "assistant"
+    const val FUN = "fun"
+    const val GAME = "fun/game/{gameId}"
+    const val REELS = "reels"
+    const val NOTIFICATIONS = "notifications"
+    const val COMPOSE = "compose"
+    const val POST = "post/{postId}"
+    const val TAG = "tag/{tag}"
 
     fun chat(peerUid: String): String = "chat/$peerUid"
     fun user(peerUid: String): String = "user/$peerUid"
     fun group(groupId: String): String = "group/$groupId"
     fun groupInfo(groupId: String): String = "group/$groupId/info"
     fun channel(channelId: String): String = "channel/$channelId"
+    fun game(gameId: String): String = "fun/game/$gameId"
+    fun post(postId: String): String = "post/$postId"
+    fun tag(tag: String): String = "tag/${Uri.encode(tag)}"
 }
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
@@ -95,8 +114,8 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 private val tabs = listOf(
     Tab(Routes.HOME, "Home", Icons.Filled.Home),
     Tab(Routes.CHATS, "Chats", Icons.Filled.Chat),
-    Tab(Routes.STORIES, "Stories", Icons.Filled.AutoAwesome),
-    Tab(Routes.FRIENDS, "Friends", Icons.Filled.Group),
+    Tab(Routes.FUN, "Fun Zone", Icons.Filled.Star),
+    Tab(Routes.REELS, "Reels", Icons.Filled.PlayArrow),
     Tab(Routes.PROFILE, "Profile", Icons.Filled.Person),
 )
 
@@ -188,9 +207,80 @@ fun MainScaffold(
         ) {
             composable(Routes.HOME) {
                 HomeScreen(
+                    repos = repos,
                     account = account,
                     onOpenSearch = { navController.navigate(Routes.SEARCH) },
                     onOpenAssistant = { navController.navigate(Routes.ASSISTANT) },
+                    onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                    onCompose = { navController.navigate(Routes.COMPOSE) },
+                    onOpenPost = { id -> navController.navigate(Routes.post(id)) },
+                    onOpenAuthor = { peer -> navController.navigate(Routes.user(peer)) },
+                    onOpenTag = { tag -> navController.navigate(Routes.tag(tag)) },
+                )
+            }
+            composable(Routes.FUN) {
+                FunZoneHubScreen(
+                    repos = repos,
+                    uid = uid,
+                    onOpenGame = { id -> navController.navigate(Routes.game(id)) },
+                )
+            }
+            composable(
+                route = Routes.GAME,
+                arguments = listOf(navArgument("gameId") { type = NavType.StringType }),
+            ) { entry ->
+                GameScreen(
+                    repos = repos,
+                    uid = uid,
+                    gameId = entry.arguments?.getString("gameId").orEmpty(),
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable(Routes.REELS) {
+                ReelsScreen()
+            }
+            composable(Routes.NOTIFICATIONS) {
+                NotificationsScreen(
+                    repos = repos,
+                    uid = uid,
+                    onBack = { navController.popBackStack() },
+                    onOpenPost = { id -> navController.navigate(Routes.post(id)) },
+                    onOpenAuthor = { peer -> navController.navigate(Routes.user(peer)) },
+                )
+            }
+            composable(Routes.COMPOSE) {
+                CreatePostScreen(
+                    repos = repos,
+                    uid = uid,
+                    onBack = { navController.popBackStack() },
+                    onPosted = { navController.popBackStack() },
+                )
+            }
+            composable(
+                route = Routes.POST,
+                arguments = listOf(navArgument("postId") { type = NavType.StringType }),
+            ) { entry ->
+                PostDetailScreen(
+                    repos = repos,
+                    uid = uid,
+                    postId = entry.arguments?.getString("postId").orEmpty(),
+                    onBack = { navController.popBackStack() },
+                    onOpenAuthor = { peer -> navController.navigate(Routes.user(peer)) },
+                    onOpenTag = { tag -> navController.navigate(Routes.tag(tag)) },
+                )
+            }
+            composable(
+                route = Routes.TAG,
+                arguments = listOf(navArgument("tag") { type = NavType.StringType }),
+            ) { entry ->
+                TagScreen(
+                    repos = repos,
+                    uid = uid,
+                    tag = entry.arguments?.getString("tag").orEmpty(),
+                    onBack = { navController.popBackStack() },
+                    onOpenPost = { id -> navController.navigate(Routes.post(id)) },
+                    onOpenAuthor = { peer -> navController.navigate(Routes.user(peer)) },
+                    onOpenTag = { tag -> navController.navigate(Routes.tag(tag)) },
                 )
             }
             composable(Routes.ASSISTANT) {
@@ -302,12 +392,28 @@ fun MainScaffold(
                 )
             }
             composable(Routes.PROFILE) {
+                var followers by remember(uid) { mutableStateOf<Long?>(null) }
+                var following by remember(uid) { mutableStateOf<Long?>(null) }
+                LaunchedEffect(uid) {
+                    try {
+                        followers = repos.social.followerCount(uid)
+                        following = repos.social.followingCount(uid)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // Counts stay as a dash when they cannot be loaded.
+                    }
+                }
                 ProfileScreen(
                     account = account,
                     onEdit = { navController.navigate(Routes.PROFILE_EDIT) },
                     onSettings = { navController.navigate(Routes.SETTINGS) },
                     isAdmin = isAdmin,
                     onOpenAdmin = { navController.navigate(Routes.ADMIN) },
+                    followers = followers,
+                    following = following,
+                    onOpenFriends = { navController.navigate(Routes.FRIENDS) },
+                    onOpenStories = { navController.navigate(Routes.STORIES) },
                 )
             }
             composable(Routes.ADMIN) {
@@ -325,7 +431,7 @@ fun MainScaffold(
                 SettingsScreen(
                     onBack = { navController.popBackStack() },
                     onSignOut = { repos.auth.signOut() },
-                    onOpenBlocked = { navigateTab(navController, Routes.FRIENDS) },
+                    onOpenBlocked = { navController.navigate(Routes.FRIENDS) },
                     onEditProfile = { navController.navigate(Routes.PROFILE_EDIT) },
                     friends = repos.friends,
                     users = repos.users,
