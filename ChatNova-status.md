@@ -2,19 +2,19 @@
 
 Last updated: 2026-12-26
 
-## Latest build (build 30, 2026-12-26)
+## Latest build (build 32, 2026-12-26)
 
 Added in this build: phone sign-in wording (Get OTP, Enter the OTP, Verify OTP, Resend OTP), a first-launch app tour (re-openable from Settings), and a Scanner and Puzzle screen (QR and barcode scanner with CameraX and ML Kit, and a logo slide puzzle with a unit test suite). All app text is English.
 
-What was checked on GitHub's machines for build 30 (commit 4f248e9 on main):
+What was checked on GitHub's machines for build 32 (commit a300bf2 on main; the app code is the same as build 30 at commit 4f248e9, only the emulator test script changed):
 - The debug APK and the release AAB built. The unit tests passed, including the new puzzle tests (solvable and unsolvable boards, win detection, slide rules, shuffles).
-- Emulator smoke test on API levels 26, 29, 33 and 35 passed. On API 34 (commit 4f248e9) the test failed, but the app did not crash. The emulator's home screen launcher froze and its "Pixel Launcher isn't responding" dialog covered the screen for the whole 2-minute wait, so the welcome screen was never seen. The smoke test now taps Wait on that kind of system dialog. A dialog for ChatNova itself still fails the test. The next CI run checks this fix.
+- Emulator smoke test passed on API levels 26, 29, 33, 34 and 35 in the build 32 run. On API 34 (commit 4f248e9) the test had failed, but the app did not crash. The emulator's home screen launcher froze and its "Pixel Launcher isn't responding" dialog covered the screen for the whole 2-minute wait, so the welcome screen was never seen. The smoke test now taps Wait on that kind of system dialog. A dialog for ChatNova itself still fails the test. The next CI run checks this fix.
 
 What was NOT checked: no real phone, no live SMS sign-in (the OTP test sends a real SMS, so it runs only on request), no camera scan on a real device, no visit to the tour or puzzle on a real device, and the Firebase rules and indexes are not deployed for these features.
 
 Build history for this session: 83ad124 failed to compile (camera imports and an unknown symbol in the puzzle code); 037aec0 failed because the Guava classes were missing from the build; 4f248e9 failed one puzzle test (the test started from an already solved board) and was fixed in that commit's test file. The compile errors were in new code only. 4f248e9 then passed the unit tests and the APK build, and its emulator test failed on API 34 for the launcher dialog reason above.
 
-The website download links point to build 30.
+The website download links point to build 32.
 
 ## OTP sign-in (phone)
 
