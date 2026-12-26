@@ -75,11 +75,26 @@ wait_for_text() {
   return 1
 }
 
+# tap_text TEXT: taps the control with exactly this text. A launcher "isn't responding" dialog can come
+# back between the wait and the tap, so this retries and dismisses it again each time.
 tap_text() {
-  local coords x y
-  coords="$(find_ui text "$1")" || return 1
-  read -r x y _ <<<"$coords"
-  adb_ shell input tap "$x" "$y"
+  local coords x y i
+  for i in 1 2 3 4 5 6 7 8; do
+    if dump_ui; then
+      if dismiss_other_dialog; then
+        note "Dismissed a system 'isn't responding' dialog before tapping $1."
+        sleep 2
+        continue
+      fi
+      if coords="$(python3 "$HERE/ui_find.py" "$UI" text "$1")"; then
+        read -r x y _ <<<"$coords"
+        adb_ shell input tap "$x" "$y"
+        return 0
+      fi
+    fi
+    sleep 3
+  done
+  return 1
 }
 
 shot() {
@@ -141,7 +156,7 @@ main() {
   shot "02-chooser.png"
   note "Sign-in chooser shown with Continue with Google."
 
-  if find_ui text "Continue with email" >/dev/null 2>&1; then
+  if wait_for_text "Continue with email" 20; then
     note "Continue with email button found."
   else
     fail "The Continue with email button was not found."
