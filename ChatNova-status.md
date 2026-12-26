@@ -1,6 +1,48 @@
 # ChatNova build status
 
-Last updated: 2026-12-20
+Last updated: 2026-12-26
+
+## Latest build (build 30, 2026-12-26)
+
+Added in this build: phone sign-in wording (Get OTP, Enter the OTP, Verify OTP, Resend OTP), a first-launch app tour (re-openable from Settings), and a Scanner and Puzzle screen (QR and barcode scanner with CameraX and ML Kit, and a logo slide puzzle with a unit test suite). All app text is English.
+
+What was checked on GitHub's machines for build 30 (commit 4f248e9 on main):
+- The debug APK and the release AAB built. The unit tests passed, including the new puzzle tests (solvable and unsolvable boards, win detection, slide rules, shuffles).
+- Emulator smoke test on API levels 26, 29, 33 and 35 passed. On API 34 (commit 4f248e9) the test failed, but the app did not crash. The emulator's home screen launcher froze and its "Pixel Launcher isn't responding" dialog covered the screen for the whole 2-minute wait, so the welcome screen was never seen. The smoke test now taps Wait on that kind of system dialog. A dialog for ChatNova itself still fails the test. The next CI run checks this fix.
+
+What was NOT checked: no real phone, no live SMS sign-in (the OTP test sends a real SMS, so it runs only on request), no camera scan on a real device, no visit to the tour or puzzle on a real device, and the Firebase rules and indexes are not deployed for these features.
+
+Build history for this session: 83ad124 failed to compile (camera imports and an unknown symbol in the puzzle code); 037aec0 failed because the Guava classes were missing from the build; 4f248e9 failed one puzzle test (the test started from an already solved board) and was fixed in that commit's test file. The compile errors were in new code only. 4f248e9 then passed the unit tests and the APK build, and its emulator test failed on API 34 for the launcher dialog reason above.
+
+The website download links point to build 30.
+
+## OTP sign-in (phone)
+
+- The sign-in screen says: "Tap Get OTP and we will send a 6-digit OTP to this number by SMS." The button is Get OTP (shows Getting OTP... while it works). After it is sent the screen says "Enter the OTP" with Verify OTP. Entering six digits also verifies. Resend OTP is shown after a 30-second countdown ("Resend in Ns").
+- Errors are shown in plain English (for example, wrong or expired code, too many tries, not enough internet). Errors clear when the member edits the number or code.
+- Firebase Phone Auth logic is the same as before this build (send, resend with the resend token, verify). Only the wording changed.
+- Owner steps (in Firebase project settings and Authentication, see "Firebase setup" below): add the SHA-1 and SHA-256 fingerprints of the signing key for `com.chatnova.app`, enable Phone under sign-in methods, and either add test phone numbers or enable billing (Blaze) for real SMS. Download the new `google-services.json` and update the `GOOGLE_SERVICES_JSON` secret.
+- Not verified: whether an SMS arrives. Do not claim SMS works until a real phone test is done.
+
+## First-launch tour
+
+- Six pages in a swipeable pager: Welcome, Home and posts, Chats/groups/channels, Fun Zone and Reels, Scanner and Puzzle, Your settings. Skip is always visible. Next moves on; Get Started is on the last page.
+- Shown once after sign-in, when the saved flag `onboarding_seen` in the app's preferences is not set. Finishing or skipping sets the flag.
+- Settings has "Show the app tour again".
+- Not verified on a real phone.
+
+## Scanner and Puzzle
+
+- Entry: the scanner icon in the Home header, and "Scanner and Puzzle" in Settings under Tools.
+- Scan tab: asks for camera permission only when the member taps "Allow camera". The camera is on only while the screen is open. Scanned text appears in a card with Copy and Clear. If permission is refused, the screen says how to turn it on in phone settings.
+- Puzzle tab: the ChatNova logo cut into 3 x 3 or 4 x 4 tiles. New boards are always solvable (made by legal slides from the solved board). Move counter, timer (m:ss), New shuffle, and a "You solved it!" card with Play again when solved.
+- Puzzle logic is in `game/PuzzleLogic.kt`, with unit tests in `app/src/test/.../game/PuzzleLogicTest.kt`.
+- Not verified on a real phone: camera start, barcode reading, and the puzzle on a small screen.
+
+## CI changes
+
+- `android-build.yml` now runs the unit tests before it builds the APK and AAB.
+- The release notes say only what was checked: the app compiles and the unit tests pass. They do not claim an emulator or real phone check.
 
 ## Compile status
 

@@ -27,8 +27,8 @@ fail() { FAILED=1; note "FAIL: $*"; }
 
 adb_() { "$ADB" "$@"; }
 
-# True when Android logged a crash for the ChatNova process in the current log buffer.
-crashed() { adb_ logcat -d 2>/dev/null | grep -q "Process: ${PKG}[, ]"; }
+# True when Android logged a crash or an "isn't responding" error for the ChatNova process.
+crashed() { adb_ logcat -d 2>/dev/null | grep -q -E "Process: ${PKG}[, ]|ANR in ${PKG}"; }
 
 dump_ui() {
   adb_ shell uiautomator dump /sdcard/chatnova-ui.xml >/dev/null 2>&1 || return 1
@@ -42,12 +42,34 @@ find_ui() {
   python3 "$HERE/ui_find.py" "$UI" "$1" "$2"
 }
 
-# wait_for_text TEXT SECONDS: 0 when found, 1 on timeout, 2 when the app crashed.
+# Taps "Wait" on a system "... isn't responding" dialog. On a slow emulator the home screen launcher
+# can freeze and its dialog covers the app; this is not a ChatNova problem, so the test waits it out.
+# A dialog for ChatNova itself is not dismissed: the caller treats it as a failure.
+# Returns 0 when a launcher dialog was dismissed, 1 when there was nothing to dismiss.
+dismiss_other_dialog() {
+  grep -q "isn't responding" "$UI" 2>/dev/null || return 1
+  if grep -q "ChatNova" "$UI" 2>/dev/null; then return 1; fi
+  local coords x y
+  coords="$(python3 "$HERE/ui_find.py" "$UI" text "Wait")" || return 1
+  read -r x y _ <<<"$coords"
+  adb_ shell input tap "$x" "$y"
+  return 0
+}
+
+# wait_for_text TEXT SECONDS: 0 when found, 1 on timeout, 2 when the app crashed or stopped responding.
 wait_for_text() {
   local end=$(( $(date +%s) + $2 ))
   while [ "$(date +%s)" -lt "$end" ]; do
     if crashed; then return 2; fi
-    if find_ui text "$1" >/dev/null 2>&1; then return 0; fi
+    if dump_ui; then
+      if grep -q "ChatNova" "$UI" && grep -q "isn't responding" "$UI"; then return 2; fi
+      if dismiss_other_dialog; then
+        note "Dismissed a system 'isn't responding' dialog that covered the screen."
+        sleep 2
+        continue
+      fi
+      if python3 "$HERE/ui_find.py" "$UI" text "$1" >/dev/null 2>&1; then return 0; fi
+    fi
     sleep 3
   done
   return 1
