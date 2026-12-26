@@ -84,6 +84,13 @@ dependencies {
     implementation("com.google.android.gms:play-services-location:21.3.0")
     // Google sign-in: account picker through Credential Manager, then Firebase signInWithCredential.
     implementation("androidx.credentials:credentials:1.3.0")
+
+    // Scanner: CameraX preview and ML Kit barcode reading (runs on the phone, no internet needed).
+    implementation("androidx.camera:camera-core:1.4.1")
+    implementation("androidx.camera:camera-camera2:1.4.1")
+    implementation("androidx.camera:camera-lifecycle:1.4.1")
+    implementation("androidx.camera:camera-view:1.4.1")
+    implementation("com.google.mlkit:barcode-scanning:17.3.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 

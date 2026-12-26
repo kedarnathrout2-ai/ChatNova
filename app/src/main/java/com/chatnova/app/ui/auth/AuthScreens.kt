@@ -338,7 +338,7 @@ private fun PhoneStepContent(
         color = TextDark,
     )
     Text(
-        text = "We will send a 6-digit code to this number by SMS.",
+        text = "Tap Get OTP and we will send a 6-digit OTP to this number by SMS.",
         style = MaterialTheme.typography.bodyMedium,
         color = TextMuted,
         modifier = Modifier.padding(top = 6.dp, bottom = 20.dp),
@@ -371,7 +371,7 @@ private fun PhoneStepContent(
     }
     AuthErrorBanner(text = state.error, modifier = Modifier.padding(top = 14.dp))
     ChatNovaButton(
-        text = if (state.busy) "Sending code..." else "Send code",
+        text = if (state.busy) "Getting OTP..." else "Get OTP",
         onClick = onSend,
         enabled = !state.busy && state.canSendCode,
         modifier = Modifier.padding(top = 20.dp),
@@ -394,7 +394,7 @@ private fun CodeStepContent(
     }
 
     Text(
-        text = "Enter the code",
+        text = "Enter the OTP",
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold,
         color = TextDark,
@@ -413,7 +413,7 @@ private fun CodeStepContent(
     )
     AuthErrorBanner(text = state.error, modifier = Modifier.padding(top = 14.dp))
     ChatNovaButton(
-        text = if (state.busy) "Checking..." else "Verify",
+        text = if (state.busy) "Verifying..." else "Verify OTP",
         onClick = onVerify,
         enabled = !state.busy && state.codeInput.length == 6,
         modifier = Modifier.padding(top = 20.dp),
@@ -433,7 +433,7 @@ private fun CodeStepContent(
         ) {
             val wait = state.resendSecondsLeft
             Text(
-                text = if (wait > 0) "Resend in ${wait}s" else "Resend code",
+                text = if (wait > 0) "Resend in ${wait}s" else "Resend OTP",
                 color = DeepRedDark,
             )
         }

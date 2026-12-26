@@ -90,6 +90,10 @@ jobs:
             exit 1
           fi
 
+      - name: Run unit tests
+        # Unit tests run before the build, so a failing test stops the release.
+        run: ./gradlew --no-daemon --stacktrace testDebugUnitTest
+
       - name: Build debug APK and release AAB
         run: ./gradlew --no-daemon --stacktrace assembleDebug bundleRelease
 
@@ -134,7 +138,7 @@ jobs:
           - **ChatNova-debug-build-${RUN_NUMBER}.apk**: install this on an Android phone to try the app (debug build, signed with the debug key).
           - **ChatNova-release-unsigned-build-${RUN_NUMBER}.aab**: for Google Play. It is NOT signed yet and must be signed with your upload key before Play accepts it.
 
-          What was checked: the app compiles, the unit tests pass, and the app opens on an emulator (welcome and phone-number screens, no crash). What was NOT checked yet: a real phone, a live phone sign-in, and the Firebase rules and indexes, which are not deployed yet. Expect some features to show problems on a real phone.
+          What was checked: the app compiles and the unit tests pass. What was NOT checked: the app was not opened on an emulator or a real phone, a live phone sign-in (OTP SMS) was not tried, and the Firebase rules and indexes are not deployed yet. Expect some features to show problems on a real phone.
           EOF
           gh release create "${tag}" \
             --repo "${GITHUB_REPOSITORY}" \

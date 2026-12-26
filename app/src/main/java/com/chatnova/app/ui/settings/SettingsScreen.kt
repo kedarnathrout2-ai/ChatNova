@@ -52,6 +52,8 @@ fun SettingsScreen(
     onSignOut: () -> Unit,
     onOpenBlocked: () -> Unit,
     onEditProfile: () -> Unit,
+    onOpenScanner: () -> Unit,
+    onShowTour: () -> Unit,
     friends: FriendRepository,
     uid: String,
     phone: String?,
@@ -80,6 +82,10 @@ fun SettingsScreen(
         ) {
             SectionHeader("Account")
             SettingsRow(label = "Edit profile", onClick = onEditProfile)
+
+            SectionHeader("Tools")
+            SettingsRow(label = "Scanner and Puzzle", onClick = onOpenScanner)
+            SettingsRow(label = "Show the app tour again", onClick = onShowTour)
 
             SectionHeader("Privacy")
             if (phone != null) {

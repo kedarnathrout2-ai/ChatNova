@@ -19,12 +19,14 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.compose.material3.MaterialTheme
 import com.chatnova.app.ChatNovaApp
 import com.chatnova.app.data.Repositories
+import com.chatnova.app.prefs.OnboardingPrefs
 import com.chatnova.app.ui.auth.AuthScreen
 import com.chatnova.app.ui.auth.VerifyEmailScreen
 import com.chatnova.app.ui.components.ChatNovaLogo
 import com.chatnova.app.ui.components.ErrorLine
 import com.chatnova.app.ui.components.FullScreenLoading
 import com.chatnova.app.ui.main.MainScaffold
+import com.chatnova.app.ui.onboarding.OnboardingTour
 import com.chatnova.app.ui.profile.ProfileEditorMode
 import com.chatnova.app.ui.profile.ProfileEditorScreen
 import com.chatnova.app.ui.setup.SetupRequiredScreen
@@ -39,6 +41,7 @@ fun RootScreen() {
         },
     )
     val state by vm.state.collectAsState()
+    val showTour by OnboardingPrefs.showTour.collectAsState()
 
     if (repos == null) {
         SetupRequiredScreen()
@@ -60,11 +63,17 @@ fun RootScreen() {
             email = s.email,
             onVerified = { vm.refresh() },
         )
-        is SessionState.Ready -> MainScaffold(
-            repos = repos,
-            account = s.account,
-            onRefresh = { vm.refresh() },
-        )
+        is SessionState.Ready -> {
+            MainScaffold(
+                repos = repos,
+                account = s.account,
+                onRefresh = { vm.refresh() },
+            )
+            // First-launch tour, drawn over the main screens. Settings can open it again.
+            if (showTour) {
+                OnboardingTour(onFinish = { OnboardingPrefs.finish() })
+            }
+        }
         is SessionState.LoadFailed -> LoadFailedScreen(
             message = s.message,
             onRetry = { vm.refresh() },

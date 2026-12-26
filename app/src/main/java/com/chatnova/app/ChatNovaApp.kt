@@ -18,6 +18,7 @@ import com.google.firebase.storage.FirebaseStorage
 import com.chatnova.app.data.UserRepository
 import com.chatnova.app.firebase.FirebaseSetup
 import com.chatnova.app.messaging.Notifications
+import com.chatnova.app.prefs.OnboardingPrefs
 import com.chatnova.app.prefs.ThemePrefs
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -55,6 +56,7 @@ class ChatNovaApp : Application() {
     override fun onCreate() {
         super.onCreate()
         ThemePrefs.init(this)
+        OnboardingPrefs.init(this)
         Notifications.createChannel(this)
     }
 }

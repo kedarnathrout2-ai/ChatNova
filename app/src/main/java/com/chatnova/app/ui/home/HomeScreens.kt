@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.ChatBubbleOutline
@@ -129,6 +130,7 @@ fun HomeScreen(
     onOpenSearch: () -> Unit,
     onOpenAssistant: () -> Unit,
     onOpenNotifications: () -> Unit,
+    onOpenScanner: () -> Unit,
     onCompose: () -> Unit,
     onOpenPost: (String) -> Unit,
     onOpenAuthor: (String) -> Unit,
@@ -169,6 +171,7 @@ fun HomeScreen(
             ) {
                 Text(text = "ChatNova", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
                 IconButton(onClick = onOpenSearch) { Icon(Icons.Filled.Search, contentDescription = "Search") }
+                IconButton(onClick = onOpenScanner) { Icon(Icons.Filled.QrCodeScanner, contentDescription = "Scanner and Puzzle") }
                 IconButton(onClick = onOpenNotifications) { Icon(Icons.Filled.Notifications, contentDescription = "Notifications") }
                 IconButton(onClick = onOpenAssistant) { Icon(Icons.Filled.AutoAwesome, contentDescription = "AI assistant") }
             }

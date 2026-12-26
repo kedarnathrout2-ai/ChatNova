@@ -64,6 +64,8 @@ import com.chatnova.app.ui.groups.GroupListScreen
 import com.chatnova.app.ui.profile.ProfileEditorMode
 import com.chatnova.app.ui.profile.ProfileEditorScreen
 import com.chatnova.app.ui.search.SearchScreen
+import com.chatnova.app.prefs.OnboardingPrefs
+import com.chatnova.app.ui.scanner.ScannerScreen
 import com.chatnova.app.ui.settings.SettingsScreen
 import com.chatnova.app.ui.stories.StoriesScreen
 import com.google.firebase.messaging.FirebaseMessaging
@@ -98,6 +100,7 @@ object Routes {
     const val COMPOSE = "compose"
     const val POST = "post/{postId}"
     const val TAG = "tag/{tag}"
+    const val SCANNER = "scanner"
 
     fun chat(peerUid: String): String = "chat/$peerUid"
     fun user(peerUid: String): String = "user/$peerUid"
@@ -212,6 +215,7 @@ fun MainScaffold(
                     onOpenSearch = { navController.navigate(Routes.SEARCH) },
                     onOpenAssistant = { navController.navigate(Routes.ASSISTANT) },
                     onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                    onOpenScanner = { navController.navigate(Routes.SCANNER) },
                     onCompose = { navController.navigate(Routes.COMPOSE) },
                     onOpenPost = { id -> navController.navigate(Routes.post(id)) },
                     onOpenAuthor = { peer -> navController.navigate(Routes.user(peer)) },
@@ -433,11 +437,16 @@ fun MainScaffold(
                     onSignOut = { repos.auth.signOut() },
                     onOpenBlocked = { navController.navigate(Routes.FRIENDS) },
                     onEditProfile = { navController.navigate(Routes.PROFILE_EDIT) },
+                    onOpenScanner = { navController.navigate(Routes.SCANNER) },
+                    onShowTour = { OnboardingPrefs.open() },
                     friends = repos.friends,
                     users = repos.users,
                     uid = uid,
                     phone = account.phone,
                 )
+            }
+            composable(Routes.SCANNER) {
+                ScannerScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.SEARCH) {
                 SearchScreen(

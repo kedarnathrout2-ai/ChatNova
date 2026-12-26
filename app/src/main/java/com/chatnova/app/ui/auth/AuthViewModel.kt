@@ -31,7 +31,7 @@ data class AuthUiState(
     val info: String? = null,
     val resendSecondsLeft: Int = 0,
 ) {
-    /** True only when the typed number is complete and valid, so "Send code" can be pressed. */
+    /** True only when the typed number is complete and valid, so "Get OTP" can be pressed. */
     val canSendCode: Boolean
         get() = PhoneValidation.validate(country.dialCode, nationalInput) is ValidationResult.Valid<*>
 
@@ -108,11 +108,11 @@ class AuthViewModel(private val repos: Repositories) : ViewModel() {
         val id = verificationId
         val code = _state.value.codeInput
         if (id == null) {
-            _state.update { it.copy(error = "Please request a code first.") }
+            _state.update { it.copy(error = "Please tap Get OTP first.") }
             return
         }
         if (code.length != 6) {
-            _state.update { it.copy(error = "Enter the 6-digit code.") }
+            _state.update { it.copy(error = "Enter the 6-digit OTP.") }
             return
         }
         _state.update { it.copy(busy = true, error = null) }
@@ -136,7 +136,7 @@ class AuthViewModel(private val repos: Repositories) : ViewModel() {
                                 step = AuthStep.CODE,
                                 busy = false,
                                 codeInput = "",
-                                info = "We sent a 6-digit code by SMS to +${it.country.dialCode} ${it.nationalInput}.",
+                                info = "We sent a 6-digit OTP by SMS to +${it.country.dialCode} ${it.nationalInput}.",
                             )
                         }
                         startCooldown()
