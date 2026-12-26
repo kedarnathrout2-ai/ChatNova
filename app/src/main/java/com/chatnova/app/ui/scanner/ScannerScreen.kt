@@ -29,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -60,6 +61,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import com.google.common.util.concurrent.ListenableFuture
 import com.google.mlkit.vision.barcode.BarcodeScanner
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
@@ -69,6 +71,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /** Two tools in one screen: read a QR or barcode with the camera, and a logo puzzle game. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScannerScreen(onBack: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -235,7 +238,7 @@ private fun CameraPreview(onCode: (String) -> Unit, onError: (String) -> Unit) {
             handles.executor = executor
             handles.scanner = scanner
 
-            val providerFuture = ProcessCameraProvider.getInstance(ctx)
+            val providerFuture: ListenableFuture<ProcessCameraProvider> = ProcessCameraProvider.getInstance(ctx)
             providerFuture.addListener({
                 try {
                     val cameraProvider = providerFuture.get()
