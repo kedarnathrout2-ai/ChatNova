@@ -34,14 +34,15 @@ class PuzzleLogicTest {
 
     @Test
     fun slideOnlyMovesTileNextToEmptyCell() {
-        val state = PuzzleState(3, listOf(1, 2, 3, 4, 5, 6, 7, 8, 0))
-        // Tile 1 (index 0) is far from the empty cell at index 8.
+        // Not solved (first two tiles swapped), empty cell at index 8.
+        val state = PuzzleState(3, listOf(2, 1, 3, 4, 5, 6, 7, 8, 0))
+        // Tile 2 (index 0) is far from the empty cell.
         assertNull(PuzzleLogic.slide(state, 0))
         // Tile 5 (index 4) is diagonal to the empty cell, so it is not allowed either.
         assertNull(PuzzleLogic.slide(state, 4))
         // Tile 6 (index 5) is directly above the empty cell.
         val moved = PuzzleLogic.slide(state, 5)
-        assertEquals(listOf(1, 2, 3, 4, 5, 0, 7, 8, 6), moved!!.tiles)
+        assertEquals(listOf(2, 1, 3, 4, 5, 0, 7, 8, 6), moved!!.tiles)
         assertEquals(1, moved.moves)
     }
 
